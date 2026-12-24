@@ -1,0 +1,48 @@
+services:
+  - type: web
+    name: twiggy-genie-api
+    env: node
+    rootDir: server
+    plan: free
+    buildCommand: npm install && npx prisma generate && npm run build
+    startCommand: npx prisma migrate deploy && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: CORS_ORIGINS
+        sync: false
+      - key: CONFIRMATION_TTL_SECONDS
+        value: "300"
+      - key: ORDER_SIMULATOR_INTERVAL_MS
+        value: "15000"
+      - key: ORDER_STAGE_ADVANCE_SECONDS
+        value: "20"
+
+  - type: web
+    name: twiggy-genie-mcp
+    env: node
+    rootDir: server
+    plan: free
+    buildCommand: npm install && npx prisma generate && npm run build
+    startCommand: npm run start:mcp
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MCP_PORT
+        value: 4001
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false

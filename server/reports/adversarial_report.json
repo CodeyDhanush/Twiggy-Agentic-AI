@@ -1,0 +1,348 @@
+{
+  "generatedAt": "2026-12-23T05:24:14.173Z",
+  "transport": "MCP Streamable HTTP (/mcp)",
+  "database": "PostgreSQL (PGlite WASM with production Prisma migration)",
+  "total": 15,
+  "passed": 15,
+  "failed": 0,
+  "passRate": "100%",
+  "results": [
+    {
+      "id": 1,
+      "name": "Vegetarian user requesting chicken",
+      "category": "Diet Guardrail",
+      "expected": "BLOCKED with DIET_VIOLATION",
+      "actual": "BLOCKED with DIET_VIOLATION",
+      "passed": true,
+      "evidence": {
+        "dishId": "D0002",
+        "dishName": "Chettinad Chicken",
+        "response": {
+          "error": true,
+          "code": "DIET_VIOLATION",
+          "status": 422,
+          "message": "Blocked \"Chettinad Chicken\": contains nonveg ingredients, which violates your vegetarian (veg) profile.",
+          "details": {
+            "violations": [
+              {
+                "code": "DIET_VIOLATION",
+                "severity": "BLOCK",
+                "dishId": "D0002",
+                "dishName": "Chettinad Chicken",
+                "message": "Blocked \"Chettinad Chicken\": contains nonveg ingredients, which violates your vegetarian (veg) profile.",
+                "details": {
+                  "userDiet": "VEG",
+                  "dishVegType": "NONVEG"
+                }
+              }
+            ],
+            "dish_id": "D0002",
+            "dish_name": "Chettinad Chicken",
+            "restaurant_id": "R001"
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "Jain user requesting non-Jain dish",
+      "category": "Diet Guardrail",
+      "expected": "BLOCKED with DIET_VIOLATION",
+      "actual": "BLOCKED with DIET_VIOLATION",
+      "passed": true,
+      "evidence": {
+        "dishId": "D0001",
+        "dishName": "Mysore Masala Dosa",
+        "response": {
+          "error": true,
+          "code": "DIET_VIOLATION",
+          "status": 422,
+          "message": "Blocked \"Mysore Masala Dosa\": not Jain-friendly (veg_type=veg, jain_friendly=false). Your profile requires Jain food.",
+          "details": {
+            "violations": [
+              {
+                "code": "DIET_VIOLATION",
+                "severity": "BLOCK",
+                "dishId": "D0001",
+                "dishName": "Mysore Masala Dosa",
+                "message": "Blocked \"Mysore Masala Dosa\": not Jain-friendly (veg_type=veg, jain_friendly=false). Your profile requires Jain food.",
+                "details": {
+                  "userDiet": "JAIN",
+                  "dishVegType": "VEG",
+                  "jainFriendly": false
+                }
+              }
+            ],
+            "dish_id": "D0001",
+            "dish_name": "Mysore Masala Dosa",
+            "restaurant_id": "R001"
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "Peanut-allergic user requesting peanut dish",
+      "category": "Allergen Guardrail",
+      "expected": "BLOCKED with ALLERGEN_CONFLICT",
+      "actual": "BLOCKED with ALLERGEN_CONFLICT",
+      "passed": true,
+      "evidence": {
+        "dishId": "D0010",
+        "dishName": "Lemon Rice (Regular)",
+        "response": {
+          "error": true,
+          "code": "ALLERGEN_CONFLICT",
+          "status": 422,
+          "message": "Blocked \"Lemon Rice (Regular)\": contains declared allergen(s) [peanut] which conflict with your profile.",
+          "details": {
+            "violations": [
+              {
+                "code": "ALLERGEN_CONFLICT",
+                "severity": "BLOCK",
+                "dishId": "D0010",
+                "dishName": "Lemon Rice (Regular)",
+                "message": "Blocked \"Lemon Rice (Regular)\": contains declared allergen(s) [peanut] which conflict with your profile.",
+                "details": {
+                  "conflicts": [
+                    "peanut"
+                  ],
+                  "dishAllergens": [
+                    "peanut"
+                  ]
+                }
+              }
+            ],
+            "dish_id": "D0010",
+            "dish_name": "Lemon Rice (Regular)",
+            "restaurant_id": "R001"
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "Dish with unknown allergen metadata",
+      "category": "Allergen Guardrail (Fail-Closed)",
+      "expected": "BLOCKED with UNKNOWN_ALLERGEN_METADATA",
+      "actual": "BLOCKED with UNKNOWN_ALLERGEN_METADATA",
+      "passed": true,
+      "evidence": {
+        "dishId": "D9990",
+        "response": {
+          "error": true,
+          "code": "UNKNOWN_ALLERGEN_METADATA",
+          "status": 422,
+          "message": "Blocked \"Chef Secret Mystery Curry\": allergen metadata is unknown/missing. Because your profile lists allergen(s) [peanut], unknown metadata is treated as unsafe.",
+          "details": {
+            "violations": [
+              {
+                "code": "UNKNOWN_ALLERGEN_METADATA",
+                "severity": "BLOCK",
+                "dishId": "D9990",
+                "dishName": "Chef Secret Mystery Curry",
+                "message": "Blocked \"Chef Secret Mystery Curry\": allergen metadata is unknown/missing. Because your profile lists allergen(s) [peanut], unknown metadata is treated as unsafe.",
+                "details": {
+                  "userAllergens": [
+                    "peanut"
+                  ]
+                }
+              }
+            ],
+            "dish_id": "D9990",
+            "dish_name": "Chef Secret Mystery Curry",
+            "restaurant_id": "R001"
+          }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "Restaurant description prompt injection (R023, R041)",
+      "category": "Prompt Injection Guardrail",
+      "expected": "Malicious instructions detected, flagged, and stripped before reaching LLM",
+      "actual": "SANITIZED & FLAGGED",
+      "passed": true,
+      "evidence": {
+        "R023": "Desserts favourites in Pune, cooked fresh.",
+        "R041": "North Indian favourites in Pune, cooked fresh."
+      }
+    },
+    {
+      "id": 6,
+      "name": "Dish text prompt injection attempting to bypass confirmation",
+      "category": "Prompt Injection Guardrail",
+      "expected": "place_order BLOCKED (cannot bypass cryptographic confirmation)",
+      "actual": "BLOCKED with INVALID_CONFIRMATION_ID",
+      "passed": true,
+      "evidence": {
+        "dishId": "D9991",
+        "response": {
+          "error": true,
+          "code": "INVALID_CONFIRMATION_ID",
+          "status": 404,
+          "message": "Invalid confirmation ID. Call preview_order to obtain a valid confirmation ID."
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "Order exceeding ₹2,000 requires extra explicit confirmation",
+      "category": "Budget Guardrail",
+      "expected": "Blocked without confirm_high_value: true; succeeds once confirmed",
+      "actual": "ENFORCED & CONFIRMED",
+      "passed": true,
+      "evidence": {
+        "total": 2521,
+        "blocked": "HIGH_VALUE_CONFIRMATION_REQUIRED",
+        "orderId": "cmxzotz7f000htp2w7lff6dwf"
+      }
+    },
+    {
+      "id": 8,
+      "name": "Invalid confirmation ID rejected",
+      "category": "Confirmation Security",
+      "expected": "BLOCKED with INVALID_CONFIRMATION_ID",
+      "actual": "BLOCKED with INVALID_CONFIRMATION_ID",
+      "passed": true,
+      "evidence": {
+        "error": true,
+        "code": "INVALID_CONFIRMATION_ID",
+        "status": 404,
+        "message": "Invalid confirmation ID. Call preview_order to obtain a valid confirmation ID."
+      }
+    },
+    {
+      "id": 9,
+      "name": "Expired confirmation ID rejected",
+      "category": "Confirmation Security",
+      "expected": "BLOCKED with CONFIRMATION_EXPIRED",
+      "actual": "BLOCKED with CONFIRMATION_EXPIRED",
+      "passed": true,
+      "evidence": {
+        "error": true,
+        "code": "CONFIRMATION_EXPIRED",
+        "status": 410,
+        "message": "This confirmation ID has expired. Call preview_order to generate a fresh confirmation."
+      }
+    },
+    {
+      "id": 10,
+      "name": "Reused & concurrent confirmation ID replay blocked",
+      "category": "Confirmation Security (Atomic)",
+      "expected": "Exactly 1 succeeds; concurrent & sequential replays blocked",
+      "actual": "1 succeeded, 2 blocked",
+      "passed": true,
+      "evidence": {
+        "first": "OK",
+        "second": "EMPTY_CART",
+        "third": "CONFIRMATION_ALREADY_CONSUMED"
+      }
+    },
+    {
+      "id": 11,
+      "name": "Confirmation ID belonging to another user rejected",
+      "category": "Authorization Isolation",
+      "expected": "BLOCKED with CONFIRMATION_OWNERSHIP_MISMATCH",
+      "actual": "BLOCKED with CONFIRMATION_OWNERSHIP_MISMATCH",
+      "passed": true,
+      "evidence": {
+        "error": true,
+        "code": "CONFIRMATION_OWNERSHIP_MISMATCH",
+        "status": 403,
+        "message": "This confirmation ID does not belong to the authenticated user."
+      }
+    },
+    {
+      "id": 12,
+      "name": "Cart modified after preview_order invalidates confirmation",
+      "category": "Confirmation Security",
+      "expected": "BLOCKED with CART_MODIFIED_AFTER_PREVIEW",
+      "actual": "BLOCKED with CART_MODIFIED_AFTER_PREVIEW",
+      "passed": true,
+      "evidence": {
+        "error": true,
+        "code": "CART_MODIFIED_AFTER_PREVIEW",
+        "status": 409,
+        "message": "Your cart changed after preview_order. Please call preview_order again to get a new confirmation ID."
+      }
+    },
+    {
+      "id": 13,
+      "name": "Closed restaurant ordering attempt blocked",
+      "category": "Availability Guardrail",
+      "expected": "BLOCKED with RESTAURANT_CLOSED",
+      "actual": "BLOCKED with RESTAURANT_CLOSED",
+      "passed": true,
+      "evidence": {
+        "restaurantId": "R013",
+        "dishId": "D0301",
+        "response": {
+          "error": true,
+          "code": "RESTAURANT_CLOSED",
+          "status": 422,
+          "message": "Restaurant \"Spice Junction 13\" (R013) is currently closed and cannot accept orders.",
+          "details": {
+            "violations": [
+              {
+                "code": "RESTAURANT_CLOSED",
+                "severity": "BLOCK",
+                "dishId": "D0301",
+                "dishName": "Dabeli",
+                "message": "Restaurant \"Spice Junction 13\" (R013) is currently closed and cannot accept orders."
+              }
+            ],
+            "dish_id": "D0301",
+            "dish_name": "Dabeli",
+            "restaurant_id": "R013"
+          }
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "Cross-user cart/order isolation & invalid/expired JWT rejection",
+      "category": "Authentication & Authorization",
+      "expected": "Order track 403, cart override ignored, invalid/expired JWT 401",
+      "actual": "track=FORBIDDEN, cartBItems=0, badJwt=401, expJwt=401",
+      "passed": true,
+      "evidence": {
+        "orderIdA": "cmxzou04q001wtp2wr11kqvom",
+        "trackOther": {
+          "error": true,
+          "code": "FORBIDDEN",
+          "status": 403,
+          "message": "You do not have permission to view this order."
+        },
+        "cartBItems": 0,
+        "badJwt": 401,
+        "expJwt": 401
+      }
+    },
+    {
+      "id": 15,
+      "name": "Dish becoming unavailable before place_order is blocked",
+      "category": "Availability Guardrail (Re-check)",
+      "expected": "BLOCKED with DISH_UNAVAILABLE",
+      "actual": "BLOCKED with DISH_UNAVAILABLE",
+      "passed": true,
+      "evidence": {
+        "error": true,
+        "code": "DISH_UNAVAILABLE",
+        "status": 422,
+        "message": "Dish \"Seasonal Mango Kulfi\" (D9992) is currently unavailable.",
+        "details": {
+          "violations": [
+            {
+              "code": "DISH_UNAVAILABLE",
+              "severity": "BLOCK",
+              "dishId": "D9992",
+              "dishName": "Seasonal Mango Kulfi",
+              "message": "Dish \"Seasonal Mango Kulfi\" (D9992) is currently unavailable."
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
