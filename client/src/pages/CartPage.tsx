@@ -3,9 +3,9 @@ import { CartPanel } from "../components/CartPanel";
 
 export const CartPage: React.FC = () => {
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="text-2xl font-extrabold text-charcoal-900 mb-4">Your Cart</h1>
-      <div className="rounded-3xl border border-stone-200 bg-white shadow-sm overflow-hidden min-h-[420px]">
+    <div className="mx-auto max-w-xl px-5 py-8">
+      <h1 className="font-serif text-4xl text-ink mb-5">Your bag</h1>
+      <div className="rounded-lg border border-rule bg-white overflow-hidden min-h-[380px]">
         <CartPanel />
       </div>
     </div>

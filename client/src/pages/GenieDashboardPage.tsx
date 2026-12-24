@@ -1,31 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  Bot,
-  Clock,
-  Flame,
-  MessageSquarePlus,
-  Mic,
-  MicOff,
-  Plus,
-  Send,
-  ShieldCheck,
-  Sparkles,
-  Star,
-} from "lucide-react";
+import { ArrowUp, Mic, MicOff, Plus, SquarePen } from "lucide-react";
 import { CartPanel } from "../components/CartPanel";
 import { DietBadge } from "../components/DietBadge";
 import { ToolTraceCard } from "../components/ToolTraceCard";
 import { useAuth } from "../context/AuthContext";
 import { api, streamGenieChat } from "../lib/api";
-import { getCuisineVisual, getDishEmoji } from "../lib/cuisineVisuals";
+import { getDishPhoto } from "../lib/cuisineVisuals";
 import type { ChatMessage, ConversationSummary, ToolTrace } from "../types";
 
-const QUICK_CARDS = [
-  { emoji: "🌶️", title: "Spicy veg under ₹300", prompt: "Find spicy vegetarian food under ₹300" },
-  { emoji: "🌿", title: "Light Jain lunch", prompt: "Kuch light jain lunch dikhao" },
-  { emoji: "🍛", title: "Best Biryani nearby", prompt: "Show top rated biryani options near me" },
-  { emoji: "🛵", title: "Track my order", prompt: "Track my order" },
+const SUGGESTIONS = [
+  "Spicy vegetarian dinner under ₹300",
+  "Light Jain lunch nearby",
+  "Best biryani under ₹350",
+  "Where is my last order?",
 ];
 
 interface InlineDishRec {
@@ -100,7 +88,7 @@ function renderFormattedText(text: string): React.ReactNode {
         {parts.map((part, j) => {
           if (part.startsWith("**") && part.endsWith("**")) {
             return (
-              <strong key={j} className="font-bold text-charcoal-900">
+              <strong key={j} className="font-semibold text-ink">
                 {part.slice(2, -2)}
               </strong>
             );
@@ -109,7 +97,7 @@ function renderFormattedText(text: string): React.ReactNode {
             return (
               <code
                 key={j}
-                className="rounded-md bg-twiggy-50 border border-twiggy-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-twiggy-700"
+                className="rounded bg-paper border border-rule px-1 py-0.5 font-mono text-[11px] text-ink"
               >
                 {part.slice(1, -1)}
               </code>
@@ -117,7 +105,7 @@ function renderFormattedText(text: string): React.ReactNode {
           }
           if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
             return (
-              <em key={j} className="italic text-zinc-700">
+              <em key={j} className="italic">
                 {part.slice(1, -1)}
               </em>
             );
@@ -138,13 +126,12 @@ export const GenieDashboardPage: React.FC = () => {
   const [sending, setSending] = useState(false);
   const [addingDishId, setAddingDishId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [agentMode, setAgentMode] = useState<string>("gemini");
   const [listening, setListening] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 2800);
+    setTimeout(() => setToast(null), 2600);
   };
 
   const loadConversations = useCallback(async () => {
@@ -191,13 +178,9 @@ export const GenieDashboardPage: React.FC = () => {
   const quickAddDish = async (dish: InlineDishRec) => {
     setAddingDishId(dish.id);
     try {
-      const updated = await api.updateCartItem({
-        dish_id: dish.id,
-        quantity: 1,
-        action: "add",
-      });
+      const updated = await api.updateCartItem({ dish_id: dish.id, quantity: 1, action: "add" });
       setCart(updated);
-      showToast(`Added ${dish.name} to your bag! 🎉`);
+      showToast(`Added ${dish.name}`);
     } catch (err) {
       const e = err as Error & { code?: string };
       if (e.code === "RESTAURANT_MISMATCH") {
@@ -210,7 +193,7 @@ export const GenieDashboardPage: React.FC = () => {
             replace_cart: true,
           });
           setCart(updated);
-          showToast(`Switched bag & added ${dish.name}!`);
+          showToast(`Added ${dish.name}`);
         }
       } else {
         showToast(e.message);
@@ -238,23 +221,17 @@ export const GenieDashboardPage: React.FC = () => {
       await streamGenieChat(
         { message: trimmed, conversation_id: activeConvId },
         {
-          onMeta: (meta) => {
-            setActiveConvId(meta.conversationId);
-            setAgentMode(meta.agentMode);
-          },
+          onMeta: (meta) => setActiveConvId(meta.conversationId),
           onDelta: (delta) => {
             setMessages((prev) =>
-              prev.map((m) =>
-                m.id === assistantMsgId ? { ...m, content: m.content + delta } : m
-              )
+              prev.map((m) => (m.id === assistantMsgId ? { ...m, content: m.content + delta } : m))
             );
           },
           onToolStart: ({ tool, args }) => {
-            const pendingTrace: ToolTrace = { tool, args, pending: true };
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === assistantMsgId
-                  ? { ...m, toolCalls: [...(m.toolCalls ?? []), pendingTrace] }
+                  ? { ...m, toolCalls: [...(m.toolCalls ?? []), { tool, args, pending: true }] }
                   : m
               )
             );
@@ -271,30 +248,25 @@ export const GenieDashboardPage: React.FC = () => {
               })
             );
           },
-          onCartUpdate: (updatedCart) => {
-            setCart(updatedCart);
-          },
+          onCartUpdate: (updatedCart) => setCart(updatedCart),
           onDone: (done) => {
             setCart(done.cart);
             setActiveConvId(done.conversationId);
-            setAgentMode(done.agentMode);
             void loadConversations();
           },
           onError: (msg) => {
             setMessages((prev) =>
               prev.map((m) =>
-                m.id === assistantMsgId
-                  ? { ...m, content: m.content || `Error: ${msg}` }
-                  : m
+                m.id === assistantMsgId ? { ...m, content: m.content || `Error: ${msg}` } : m
               )
             );
           },
         }
       );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to reach Genie.";
+      const msg = err instanceof Error ? err.message : "Could not reach Twiggy Genie.";
       setMessages((prev) =>
-        prev.map((m) => (m.id === assistantMsgId ? { ...m, content: `Error: ${msg}` } : m))
+        prev.map((m) => (m.id === assistantMsgId ? { ...m, content: msg } : m))
       );
     } finally {
       setSending(false);
@@ -306,9 +278,8 @@ export const GenieDashboardPage: React.FC = () => {
       (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
         .SpeechRecognition ||
       (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
-
     if (!SpeechRec) {
-      showToast("Voice input works best in Chrome or Edge.");
+      showToast("Voice input requires Chrome or Edge.");
       return;
     }
     if (listening) {
@@ -326,8 +297,8 @@ export const GenieDashboardPage: React.FC = () => {
     rec.lang = "en-IN";
     rec.interimResults = false;
     rec.onresult = (e) => {
-      const transcript = e.results?.[0]?.[0]?.transcript;
-      if (transcript) setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      const t = e.results?.[0]?.[0]?.transcript;
+      if (t) setInput((prev) => (prev ? `${prev} ${t}` : t));
     };
     rec.onend = () => setListening(false);
     rec.onerror = () => setListening(false);
@@ -336,284 +307,195 @@ export const GenieDashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-[1600px] h-[calc(100vh-4rem)] grid grid-cols-1 lg:grid-cols-[260px_1fr_340px] relative">
-      {/* Toast */}
+    <div className="mx-auto max-w-[1440px] h-[calc(100vh-3.5rem)] grid grid-cols-1 lg:grid-cols-[240px_1fr_320px] bg-white">
       {toast && (
-        <div className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full bg-charcoal-900 px-5 py-2.5 text-xs font-bold text-white shadow-soft animate-fade-up">
+        <div className="fixed bottom-16 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-lg bg-ink px-4 py-2 text-xs font-medium text-white">
           {toast}
         </div>
       )}
 
-      {/* Left Sidebar: Conversations */}
-      <aside className="hidden lg:flex flex-col border-r border-zinc-200/70 bg-white">
-        <div className="p-3.5 border-b border-zinc-100">
+      {/* Left Column: History */}
+      <aside className="hidden lg:flex flex-col border-r border-rule bg-paper">
+        <div className="p-3 border-b border-rule">
           <button
             type="button"
             onClick={startNewChat}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-charcoal-900 py-2.5 text-xs font-bold text-white hover:bg-twiggy-600 transition shadow-sm"
+            className="flex w-full items-center gap-2 rounded-lg border border-rule bg-white px-3 py-2 text-xs font-medium text-ink hover:border-[#c8c0b4] transition"
           >
-            <MessageSquarePlus className="h-4 w-4" />
-            New Chat
+            <SquarePen className="h-3.5 w-3.5 text-ink-muted" />
+            New order chat
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto scrollbar-thin p-2.5 space-y-1">
-          <p className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-            Recent Chats
-          </p>
-          {conversations.length === 0 && (
-            <p className="px-2.5 py-2 text-xs text-zinc-400">
-              Your past chats will appear here.
-            </p>
+        <div className="flex-1 overflow-y-auto scrollbar-thin p-2 space-y-0.5">
+          {conversations.length === 0 ? (
+            <p className="px-3 py-4 text-xs text-ink-soft">No past chats yet.</p>
+          ) : (
+            conversations.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => openConversation(c.id)}
+                className={`w-full rounded-md px-3 py-2 text-left text-xs transition truncate ${
+                  activeConvId === c.id
+                    ? "bg-white border border-rule font-medium text-ink"
+                    : "text-ink-muted hover:bg-white/60 hover:text-ink"
+                }`}
+              >
+                {c.title}
+              </button>
+            ))
           )}
-          {conversations.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => openConversation(c.id)}
-              className={`w-full rounded-xl px-3 py-2 text-left text-xs transition truncate ${
-                activeConvId === c.id
-                  ? "bg-twiggy-50 font-bold text-twiggy-700 border border-twiggy-200"
-                  : "text-zinc-600 hover:bg-zinc-100"
-              }`}
-            >
-              {c.title}
-            </button>
-          ))}
         </div>
 
         {user && (
-          <Link
-            to="/profile"
-            className="border-t border-zinc-100 bg-cream-50 p-4 space-y-2 hover:bg-cream-100/70 transition block"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-extrabold text-charcoal-900 truncate">
-                {user.name}
-              </span>
+          <Link to="/profile" className="border-t border-rule p-4 hover:bg-white/60 transition block">
+            <p className="text-xs font-semibold text-ink truncate">{user.name}</p>
+            <p className="text-[11px] text-ink-muted mt-0.5">
+              {user.city} · ₹{user.defaultBudget} budget
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <DietBadge diet={user.diet} />
+              {user.allergens.length > 0 && (
+                <span className="text-[10px] text-ink-muted">
+                  No {user.allergens.join(", ")}
+                </span>
+              )}
             </div>
-            <p className="text-[11px] text-zinc-500 truncate">
-              {user.city} · Budget ₹{user.defaultBudget}
-            </p>
-            <p className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              {user.allergens.length > 0
-                ? `Blocking ${user.allergens.join(", ")}`
-                : "No allergens set"}
-            </p>
           </Link>
         )}
       </aside>
 
-      {/* Center: Conversational AI Food Concierge */}
-      <section className="flex flex-col min-h-0 bg-cream-50">
-        <div className="flex items-center justify-between border-b border-zinc-200/60 bg-white/70 px-5 py-3">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-twiggy-400 to-twiggy-600 text-white">
-              <Sparkles className="h-3.5 w-3.5" />
-            </div>
-            <div>
-              <h1 className="text-sm font-extrabold text-charcoal-900 leading-none">
-                Genie Concierge
-              </h1>
-              <p className="text-[10px] text-zinc-500 mt-0.5">
-                {agentMode === "gemini" ? "Live Gemini AI + MCP" : "MCP Planner"}
-              </p>
-            </div>
-          </div>
-          <Link
-            to="/discover"
-            className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-[11px] font-bold text-charcoal-800 hover:border-twiggy-300 hover:text-twiggy-600 transition"
-          >
-            Browse all menus →
-          </Link>
-        </div>
-
-        <div ref={scrollRef} className="flex-1 overflow-y-auto scrollbar-thin px-4 sm:px-6 py-6 space-y-6">
-          {messages.length === 0 && (
-            <div className="mx-auto max-w-2xl pt-8 pb-6 animate-fade-up">
-              <div className="text-center">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-twiggy-400 to-twiggy-600 text-3xl shadow-glow">
-                  🍽️
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-charcoal-900">
-                  Hi {user?.name?.split(" ")[0] ?? "there"}! What sounds good today?
-                </h2>
-                <p className="mt-2 text-sm text-zinc-500 max-w-md mx-auto">
-                  Ask in English, Hinglish, or tap the mic. Every option is automatically checked
-                  for your <strong className="text-charcoal-800">{user?.diet}</strong> diet in{" "}
-                  <strong className="text-charcoal-800">{user?.city}</strong>.
+      {/* Center Column: Conversation */}
+      <section className="flex flex-col min-h-0 bg-white">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto scrollbar-thin px-5 sm:px-8 py-8">
+          <div className="mx-auto max-w-2xl space-y-6">
+            {messages.length === 0 && (
+              <div className="pt-14 pb-6">
+                <h1 className="font-serif text-4xl sm:text-5xl text-ink leading-tight">
+                  What are you having today, {user?.name?.split(" ")[0] ?? "friend"}?
+                </h1>
+                <p className="mt-2.5 text-sm text-ink-muted">
+                  Ask in English or Hinglish. Your{" "}
+                  <span className="text-ink font-medium">{user?.diet}</span> preference
+                  {user?.allergens?.length
+                    ? ` and ${user.allergens.join(", ")} allergy`
+                    : ""}{" "}
+                  are applied automatically.
                 </p>
+
+                <div className="mt-8 border-t border-rule divide-y divide-rule">
+                  {SUGGESTIONS.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => sendMessage(s)}
+                      className="w-full py-3 flex items-center justify-between text-left text-sm text-ink hover:text-chili-500 transition"
+                    >
+                      <span>{s}</span>
+                      <span className="text-ink-soft">→</span>
+                    </button>
+                  ))}
+                </div>
               </div>
+            )}
 
-              <div className="mt-8 grid sm:grid-cols-2 gap-3">
-                {QUICK_CARDS.map((card) => (
-                  <button
-                    key={card.title}
-                    type="button"
-                    onClick={() => sendMessage(card.prompt)}
-                    className="group flex items-center gap-3.5 rounded-2xl border border-zinc-200/80 bg-white p-4 text-left shadow-card hover:border-twiggy-300 hover:shadow-soft hover:-translate-y-0.5 transition"
-                  >
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-cream-50 text-2xl group-hover:scale-110 transition">
-                      {card.emoji}
+            {messages.map((m) => {
+              const recs = m.role === "ASSISTANT" ? extractRecommendations(m.toolCalls) : [];
+              return (
+                <div key={m.id} className={m.role === "USER" ? "flex justify-end" : "space-y-2.5"}>
+                  {m.role === "USER" ? (
+                    <div className="max-w-md rounded-xl bg-paper border border-rule px-4 py-2.5 text-sm text-ink">
+                      {m.content}
                     </div>
-                    <div>
-                      <p className="text-sm font-bold text-charcoal-900 group-hover:text-twiggy-600">
-                        {card.title}
-                      </p>
-                      <p className="text-[11px] text-zinc-400 line-clamp-1">
-                        &ldquo;{card.prompt}&rdquo;
-                      </p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+                  ) : (
+                    <>
+                      {m.toolCalls && m.toolCalls.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {m.toolCalls.map((t, idx) => (
+                            <ToolTraceCard key={`${m.id}-t-${idx}`} trace={t} />
+                          ))}
+                        </div>
+                      )}
 
-          {messages.map((m) => {
-            const recs = m.role === "ASSISTANT" ? extractRecommendations(m.toolCalls) : [];
-            return (
-              <div
-                key={m.id}
-                className={`flex gap-3 animate-fade-up ${m.role === "USER" ? "justify-end" : "justify-start"}`}
-              >
-                {m.role === "ASSISTANT" && (
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-twiggy-400 to-twiggy-600 text-white shadow-sm mt-0.5">
-                    <Bot className="h-4 w-4" />
-                  </div>
-                )}
-
-                <div
-                  className={`max-w-2xl space-y-2.5 min-w-0 ${
-                    m.role === "USER" ? "items-end flex flex-col" : "flex-1"
-                  }`}
-                >
-                  {/* Sleek collapsible tool trace pills */}
-                  {m.toolCalls && m.toolCalls.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {m.toolCalls.map((t, idx) => (
-                        <ToolTraceCard key={`${m.id}-t-${idx}`} trace={t} />
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Chat bubble */}
-                  <div
-                    className={`rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-card ${
-                      m.role === "USER"
-                        ? "bg-charcoal-900 text-white rounded-tr-sm font-medium"
-                        : "bg-white border border-zinc-200/80 text-charcoal-800 rounded-tl-sm"
-                    }`}
-                  >
-                    {m.content ? (
-                      m.role === "ASSISTANT" ? (
-                        renderFormattedText(m.content)
-                      ) : (
-                        m.content
-                      )
-                    ) : (
-                      <div className="flex items-center gap-1.5 py-1">
-                        <span className="h-2 w-2 rounded-full bg-twiggy-400 animate-bounce" />
-                        <span className="h-2 w-2 rounded-full bg-twiggy-500 animate-bounce [animation-delay:0.15s]" />
-                        <span className="h-2 w-2 rounded-full bg-twiggy-600 animate-bounce [animation-delay:0.3s]" />
+                      <div className="text-sm leading-relaxed text-ink">
+                        {m.content ? (
+                          renderFormattedText(m.content)
+                        ) : (
+                          <span className="text-xs text-ink-soft">Checking kitchens...</span>
+                        )}
                       </div>
-                    )}
-                  </div>
 
-                  {/* Interactive ONE-CLICK dish recommendation cards inside chat! */}
-                  {recs.length > 0 && (
-                    <div className="grid sm:grid-cols-2 gap-2.5 pt-1">
-                      {recs.map((dish) => {
-                        const visual = getCuisineVisual(dish.cuisine);
-                        return (
-                          <div
-                            key={dish.id}
-                            className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-card hover:shadow-soft hover:border-twiggy-200 transition flex flex-col"
-                          >
+                      {recs.length > 0 && (
+                        <div className="grid sm:grid-cols-2 gap-3 pt-2">
+                          {recs.map((dish) => (
                             <div
-                              className={`h-16 bg-gradient-to-r ${visual.gradient} px-3 flex items-center justify-between text-white`}
+                              key={dish.id}
+                              className="overflow-hidden rounded-lg border border-rule bg-white flex"
                             >
-                              <span className="text-3xl">{getDishEmoji(dish.name, dish.cuisine)}</span>
-                              <div className="flex items-center gap-1.5">
-                                {dish.eta && (
-                                  <span className="rounded-full bg-black/25 backdrop-blur px-2 py-0.5 text-[10px] font-bold flex items-center gap-0.5">
-                                    <Clock className="h-2.5 w-2.5" /> {dish.eta}m
-                                  </span>
-                                )}
-                                <span className="rounded-full bg-white text-charcoal-900 px-2 py-0.5 text-[10px] font-bold flex items-center gap-0.5 shadow-sm">
-                                  <Star className="h-2.5 w-2.5 fill-amber-500 text-amber-500" />
-                                  {dish.rating}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="p-3 flex-1 flex flex-col justify-between gap-2">
-                              <div>
-                                <div className="flex items-center gap-1.5">
-                                  <DietBadge diet={dish.veg_type} jain={dish.jain_friendly} compact />
-                                  <p className="text-xs font-extrabold text-charcoal-900 truncate">
-                                    {dish.name}
-                                  </p>
+                              <img
+                                src={getDishPhoto(dish.name, dish.cuisine)}
+                                alt={dish.name}
+                                className="h-24 w-24 object-cover shrink-0 bg-[#E6E0D6]"
+                              />
+                              <div className="p-2.5 flex-1 min-w-0 flex flex-col justify-between">
+                                <div>
+                                  <div className="flex items-center gap-1.5">
+                                    <DietBadge diet={dish.veg_type} jain={dish.jain_friendly} compact />
+                                    <p className="text-xs font-semibold text-ink truncate">
+                                      {dish.name}
+                                    </p>
+                                  </div>
+                                  <Link
+                                    to={`/restaurants/${dish.restaurantId}`}
+                                    className="text-[11px] text-ink-muted hover:text-chili-500 truncate block mt-0.5"
+                                  >
+                                    {dish.restaurantName} · {dish.rating} ★
+                                  </Link>
                                 </div>
-                                <Link
-                                  to={`/restaurants/${dish.restaurantId}`}
-                                  className="text-[11px] text-zinc-500 hover:text-twiggy-600 truncate block mt-0.5"
-                                >
-                                  {dish.restaurantName} · {dish.cuisine}
-                                </Link>
-                              </div>
-                              <div className="flex items-center justify-between pt-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-sm font-extrabold text-charcoal-900">
+                                <div className="flex items-center justify-between pt-1">
+                                  <span className="text-xs font-semibold text-ink tabular-nums">
                                     ₹{dish.price}
                                   </span>
-                                  {dish.spice_level >= 3 && (
-                                    <span className="inline-flex items-center text-[10px] font-bold text-orange-600">
-                                      <Flame className="h-3 w-3" /> Spicy
-                                    </span>
-                                  )}
+                                  <button
+                                    type="button"
+                                    disabled={addingDishId === dish.id}
+                                    onClick={() => void quickAddDish(dish)}
+                                    className="inline-flex items-center gap-1 rounded-md border border-chili-500 px-2.5 py-1 text-[11px] font-semibold text-chili-500 hover:bg-chili-500 hover:text-white disabled:opacity-50 transition"
+                                  >
+                                    <Plus className="h-3 w-3" />
+                                    {addingDishId === dish.id ? "Adding" : "Add"}
+                                  </button>
                                 </div>
-                                <button
-                                  type="button"
-                                  disabled={addingDishId === dish.id}
-                                  onClick={() => void quickAddDish(dish)}
-                                  className="inline-flex items-center gap-1 rounded-full bg-twiggy-500 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-twiggy-600 disabled:opacity-50 shadow-sm active:scale-95 transition"
-                                >
-                                  <Plus className="h-3 w-3" />
-                                  {addingDishId === dish.id ? "Adding" : "Add"}
-                                </button>
                               </div>
                             </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                          ))}
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
-        {/* Floating Pill Composer */}
-        <div className="p-3 sm:p-4 bg-gradient-to-t from-cream-50 via-cream-50 to-transparent">
+        {/* Clean Composer */}
+        <div className="border-t border-rule bg-white px-4 sm:px-8 py-3.5">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               void sendMessage();
             }}
-            className="mx-auto flex max-w-3xl items-center gap-2 rounded-full border border-zinc-200 bg-white p-1.5 pl-2 shadow-soft focus-within:border-twiggy-400 focus-within:ring-4 focus-within:ring-twiggy-100 transition"
+            className="mx-auto flex max-w-2xl items-center gap-2 rounded-lg border border-rule bg-paper px-2 py-1.5 focus-within:border-ink transition"
           >
             <button
               type="button"
               onClick={toggleVoice}
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition ${
-                listening
-                  ? "bg-red-500 text-white animate-pulse"
-                  : "bg-cream-50 text-zinc-600 hover:bg-twiggy-50 hover:text-twiggy-600"
+              className={`p-2 rounded-md transition ${
+                listening ? "bg-red-600 text-white" : "text-ink-muted hover:text-ink"
               }`}
-              title="Voice ordering"
+              title="Voice input"
             >
               {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
             </button>
@@ -621,23 +503,23 @@ export const GenieDashboardPage: React.FC = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder='Craving something? Try "spicy paneer under ₹300" or "make it two"...'
-              className="flex-1 bg-transparent px-2 text-sm text-charcoal-900 placeholder:text-zinc-400 focus:outline-none"
+              placeholder="Ask for a dish, cuisine, or say “place my order”"
+              className="flex-1 bg-transparent px-1 text-sm text-ink placeholder:text-ink-soft focus:outline-none"
             />
             <button
               type="submit"
               disabled={sending || !input.trim()}
-              className="flex h-10 items-center gap-1.5 rounded-full bg-gradient-to-r from-twiggy-500 to-twiggy-600 px-5 text-xs font-bold text-white shadow-sm hover:from-twiggy-600 hover:to-twiggy-700 disabled:opacity-40 transition"
+              className="flex h-8 w-8 items-center justify-center rounded-md bg-ink text-white hover:bg-chili-500 disabled:opacity-30 transition"
+              aria-label="Send message"
             >
-              <Send className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Send</span>
+              <ArrowUp className="h-4 w-4" />
             </button>
           </form>
         </div>
       </section>
 
-      {/* Right Sidebar: Live Bag */}
-      <aside className="hidden lg:flex flex-col border-l border-zinc-200/70 bg-white min-h-0">
+      {/* Right Column: Live Bag */}
+      <aside className="hidden lg:flex flex-col border-l border-rule bg-white min-h-0">
         <CartPanel />
       </aside>
     </div>

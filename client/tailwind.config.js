@@ -4,49 +4,52 @@ export default {
   theme: {
     extend: {
       colors: {
+        paper: "#F6F4F0",
+        rule: "#E5E0D8",
+        ink: {
+          DEFAULT: "#161513",
+          muted: "#6B655D",
+          soft: "#8F887F",
+        },
+        chili: {
+          50: "#FDF3EF",
+          100: "#FAE3D9",
+          500: "#C8421B",
+          600: "#AC3614",
+          700: "#8F2B0F",
+        },
+        leaf: {
+          50: "#EFF8F3",
+          100: "#D5EFE0",
+          600: "#1A7F4B",
+          700: "#14633A",
+        },
+        // Back-compat aliases for any remaining class names
         cream: {
-          50: "#FAF8F5",
-          100: "#F4EFE6",
-          200: "#EBE2D3",
+          50: "#F6F4F0",
+          100: "#EEEAE2",
+          200: "#E5E0D8",
         },
         twiggy: {
-          50: "#FFF5EB",
-          100: "#FFE7D1",
-          200: "#FFCAA0",
-          400: "#FF9240",
-          500: "#FC8019",
-          600: "#EA580C",
-          700: "#C2410C",
+          50: "#FDF3EF",
+          100: "#FAE3D9",
+          200: "#F1C4B0",
+          400: "#D95D38",
+          500: "#C8421B",
+          600: "#AC3614",
+          700: "#8F2B0F",
         },
         charcoal: {
-          600: "#52525B",
-          700: "#3F3F46",
-          800: "#27272A",
-          900: "#18181B",
-          950: "#09090B",
+          600: "#57524C",
+          700: "#3D3A35",
+          800: "#262421",
+          900: "#161513",
+          950: "#0F0E0D",
         },
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', "Inter", "system-ui", "sans-serif"],
-      },
-      boxShadow: {
-        soft: "0 4px 24px -6px rgba(24, 24, 27, 0.08)",
-        card: "0 2px 12px -2px rgba(24, 24, 27, 0.06)",
-        glow: "0 10px 30px -8px rgba(252, 128, 25, 0.35)",
-      },
-      keyframes: {
-        fadeUp: {
-          "0%": { opacity: "0", transform: "translateY(10px)" },
-          "100%": { opacity: "1", transform: "translateY(0)" },
-        },
-        float: {
-          "0%, 100%": { transform: "translateY(0px)" },
-          "50%": { transform: "translateY(-6px)" },
-        },
-      },
-      animation: {
-        "fade-up": "fadeUp 0.4s ease-out both",
-        float: "float 4s ease-in-out infinite",
+        sans: ['"Inter"', "system-ui", "-apple-system", "sans-serif"],
+        serif: ['"Instrument Serif"', "Georgia", "serif"],
       },
     },
   },
