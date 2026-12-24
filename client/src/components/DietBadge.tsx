@@ -1,35 +1,48 @@
 import React from "react";
 
-export const DietBadge: React.FC<{ diet: string; jain?: boolean }> = ({ diet, jain }) => {
+/**
+ * Authentic Indian FSSAI-style square-dot veg / egg / non-veg indicator
+ * paired with a clean label badge.
+ */
+export const DietBadge: React.FC<{ diet: string; jain?: boolean; compact?: boolean }> = ({
+  diet,
+  jain,
+  compact = false,
+}) => {
   const lower = diet.toLowerCase();
-  if (jain || lower === "jain") {
+  const isJain = Boolean(jain || lower === "jain");
+  const isVeg = lower === "veg";
+  const isEgg = lower === "egg" || lower === "eggetarian";
+
+  const color = isJain
+    ? { border: "border-emerald-600", dot: "bg-emerald-600", pill: "bg-emerald-50 text-emerald-700 border-emerald-200", label: "Jain" }
+    : isVeg
+      ? { border: "border-green-600", dot: "bg-green-600", pill: "bg-green-50 text-green-700 border-green-200", label: "Veg" }
+      : isEgg
+        ? { border: "border-amber-600", dot: "bg-amber-500", pill: "bg-amber-50 text-amber-800 border-amber-200", label: "Egg" }
+        : { border: "border-red-600", dot: "bg-red-600", pill: "bg-red-50 text-red-700 border-red-200", label: "Non-Veg" };
+
+  if (compact) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-        Jain
+      <span
+        className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border-[1.5px] bg-white ${color.border}`}
+        title={color.label}
+      >
+        <span className={`h-2 w-2 rounded-full ${color.dot}`} />
       </span>
     );
   }
-  if (lower === "veg") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-green-50 border border-green-200 px-2 py-0.5 text-[11px] font-semibold text-green-700">
-        <span className="h-1.5 w-1.5 rounded-full bg-green-600" />
-        Veg
-      </span>
-    );
-  }
-  if (lower === "egg" || lower === "eggetarian") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-        Egg
-      </span>
-    );
-  }
+
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-red-50 border border-red-200 px-2 py-0.5 text-[11px] font-semibold text-red-700">
-      <span className="h-1.5 w-1.5 rounded-full bg-red-600" />
-      Non-Veg
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${color.pill}`}
+    >
+      <span
+        className={`inline-flex h-3 w-3 items-center justify-center rounded-[3px] border bg-white ${color.border}`}
+      >
+        <span className={`h-1.5 w-1.5 rounded-full ${color.dot}`} />
+      </span>
+      {color.label}
     </span>
   );
 };
