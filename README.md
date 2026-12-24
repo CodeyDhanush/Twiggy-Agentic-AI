@@ -2,6 +2,16 @@
 
 India AI Open Round 2 — AI Engineer (Build) submission.
 
+## Live Deployment URLs
+
+| Component | URL | Verified Status |
+|---|---|---|
+| **Web Application (Vercel)** | https://twiggy-agentic-ai.vercel.app | `200 OK` |
+| **Commerce API (Render)** | https://twiggy-genie-api-tsxn.onrender.com | `200 OK` (`/api/health`: Supabase connected, `120` restaurants, `3,000` dishes, `agent_mode: gemini`) |
+| **Live MCP Server (Streamable HTTP)** | https://twiggy-genie-api-tsxn.onrender.com/mcp | Verified via official `@modelcontextprotocol/sdk` client (`8` tools, `R001`/`D0001`, `D0002` guardrail blocked) |
+| **GitHub Repository** | https://github.com/CodeyDhanush/Twiggy-Agentic-AI | Public `main` branch |
+| **Database** | Supabase PostgreSQL | Migrated (`20261223000000_init`) & seeded (`120` rest, `3,000` dishes) |
+
 Twiggy Genie is a full-stack AI food ordering platform powered by the **Model Context Protocol (MCP)** over **Streamable HTTP**, **Google Gemini (via Vercel AI SDK)**, **Express + TypeScript**, **Prisma ORM + PostgreSQL**, and a **React + Vite + Tailwind CSS** web dashboard.
 
 > **Core architectural invariant**: Both the Genie AI web assistant and external MCP clients (MCP Inspector, Claude Desktop, Cursor) execute the **exact same 8 Bearer-authenticated MCP tools**, backed by a centralized policy engine and transactional PostgreSQL order confirmations.
@@ -114,7 +124,7 @@ npx @modelcontextprotocol/inspector
 {
   "mcpServers": {
     "twiggy-genie": {
-      "url": "https://your-twiggy-genie-mcp.onrender.com/mcp",
+      "url": "https://twiggy-genie-api-tsxn.onrender.com/mcp",
       "headers": {
         "Authorization": "Bearer YOUR_TOKEN_FROM_POST_API_EVAL_TOKEN"
       }
