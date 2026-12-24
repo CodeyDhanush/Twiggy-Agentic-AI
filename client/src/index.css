@@ -7,11 +7,17 @@
     scroll-behavior: smooth;
   }
   body {
-    font-family: "Inter", system-ui, -apple-system, sans-serif;
-    background-color: #f6f4f0;
-    color: #161513;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    background-color: #faf8f5;
+    color: #18181b;
     -webkit-font-smoothing: antialiased;
   }
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .scrollbar-thin::-webkit-scrollbar {
@@ -19,8 +25,11 @@
   height: 6px;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background-color: #cfc9bf;
+  background-color: #d4d4d8;
   border-radius: 9999px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background-color: #a1a1aa;
 }
 .scrollbar-thin::-webkit-scrollbar-track {
   background-color: transparent;

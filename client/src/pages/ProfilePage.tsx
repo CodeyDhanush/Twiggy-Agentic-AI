@@ -1,23 +1,25 @@
 import React, { useState } from "react";
+import { Save, Share2, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const DIET_OPTIONS = [
-  { id: "veg", label: "Vegetarian" },
-  { id: "jain", label: "Jain" },
-  { id: "eggetarian", label: "Eggetarian" },
-  { id: "nonveg", label: "Non-veg" },
+  { id: "veg", label: "Veg", emoji: "🟢" },
+  { id: "jain", label: "Jain", emoji: "🌿" },
+  { id: "eggetarian", label: "Egg", emoji: "🟡" },
+  { id: "nonveg", label: "Non-Veg", emoji: "🔴" },
 ] as const;
+
 const ALLERGENS = [
-  { id: "peanut", label: "Peanuts" },
-  { id: "tree_nut", label: "Tree nuts" },
-  { id: "dairy", label: "Dairy" },
-  { id: "gluten", label: "Gluten" },
-  { id: "soy", label: "Soy" },
-  { id: "egg", label: "Egg" },
-  { id: "shellfish", label: "Shellfish" },
+  { id: "peanut", label: "Peanuts", emoji: "🥜" },
+  { id: "tree_nut", label: "Tree nuts", emoji: "🌰" },
+  { id: "dairy", label: "Dairy", emoji: "🥛" },
+  { id: "gluten", label: "Gluten", emoji: "🌾" },
+  { id: "soy", label: "Soy", emoji: "🫘" },
+  { id: "egg", label: "Egg", emoji: "🥚" },
+  { id: "shellfish", label: "Shellfish", emoji: "🦐" },
 ];
 
 export const ProfilePage: React.FC = () => {
@@ -26,7 +28,9 @@ export const ProfilePage: React.FC = () => {
   const [name, setName] = useState(user?.name ?? "");
   const [city, setCity] = useState(user?.city ?? "Bengaluru");
   const [address, setAddress] = useState(user?.address ?? "");
-  const [diet, setDiet] = useState<"veg" | "jain" | "eggetarian" | "nonveg">(user?.diet ?? "veg");
+  const [diet, setDiet] = useState<"veg" | "jain" | "eggetarian" | "nonveg">(
+    user?.diet ?? "veg"
+  );
   const [allergens, setAllergens] = useState<string[]>(user?.allergens ?? []);
   const [budget, setBudget] = useState(user?.defaultBudget ?? 500);
   const [saved, setSaved] = useState(false);
@@ -62,42 +66,40 @@ export const ProfilePage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-5 sm:px-6 py-8 space-y-6">
-      <div className="border-b border-rule pb-5">
-        <h1 className="font-serif text-4xl text-ink">Profile</h1>
-        <p className="text-sm text-ink-muted mt-1">
-          Diet, allergens, and delivery address apply immediately across chat and menus.
+    <div className="mx-auto max-w-3xl px-4 sm:px-6 py-7 space-y-6">
+      <div className="rounded-[2rem] border border-zinc-200/80 bg-white p-6 sm:p-8 shadow-soft">
+        <h1 className="text-2xl font-extrabold text-charcoal-900">Your taste &amp; safety profile</h1>
+        <p className="text-sm text-zinc-500 mt-0.5">
+          Updates apply instantly to Genie and every restaurant menu.
         </p>
-      </div>
 
-      <div className="rounded-lg border border-rule bg-white p-6">
         {saved && (
-          <div className="mb-4 rounded-lg border border-leaf-100 bg-leaf-50 px-3 py-2 text-xs font-medium text-leaf-700">
-            Preferences saved.
+          <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-700">
+            ✓ Profile saved!
           </div>
         )}
         {error && (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSave} className="space-y-5">
+        <form onSubmit={handleSave} className="mt-6 space-y-5">
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-ink-muted mb-1">Name</label>
+              <label className="block text-xs font-bold text-zinc-700 mb-1.5">Name</label>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-lg border border-rule px-3.5 py-2 text-sm focus:border-ink focus:outline-none"
+                className="w-full rounded-2xl border border-zinc-200 bg-cream-50 px-4 py-2.5 text-sm focus:border-twiggy-500 focus:bg-white focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-ink-muted mb-1">City</label>
+              <label className="block text-xs font-bold text-zinc-700 mb-1.5">City</label>
               <select
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="w-full rounded-lg border border-rule px-3 py-2 text-sm bg-white focus:border-ink focus:outline-none"
+                className="w-full rounded-2xl border border-zinc-200 bg-cream-50 px-4 py-2.5 text-sm focus:border-twiggy-500 focus:bg-white focus:outline-none"
               >
                 {CITIES.map((c) => (
                   <option key={c} value={c}>
@@ -110,63 +112,63 @@ export const ProfilePage: React.FC = () => {
 
           <div className="grid sm:grid-cols-[1.5fr_1fr] gap-4">
             <div>
-              <label className="block text-xs font-medium text-ink-muted mb-1">
+              <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                 Delivery address
               </label>
               <input
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                className="w-full rounded-lg border border-rule px-3.5 py-2 text-sm focus:border-ink focus:outline-none"
+                className="w-full rounded-2xl border border-zinc-200 bg-cream-50 px-4 py-2.5 text-sm focus:border-twiggy-500 focus:bg-white focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-ink-muted mb-1">
+              <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                 Default budget (₹)
               </label>
               <input
                 type="number"
                 value={budget}
                 onChange={(e) => setBudget(Number(e.target.value))}
-                className="w-full rounded-lg border border-rule px-3.5 py-2 text-sm focus:border-ink focus:outline-none"
+                className="w-full rounded-2xl border border-zinc-200 bg-cream-50 px-4 py-2.5 text-sm focus:border-twiggy-500 focus:bg-white focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-ink-muted mb-1.5">Diet</label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <label className="block text-xs font-bold text-zinc-700 mb-2">Diet preference</label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {DIET_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setDiet(opt.id)}
-                  className={`rounded-lg border py-2 text-xs font-medium transition ${
+                  className={`rounded-2xl border py-2.5 px-3 text-sm font-bold transition ${
                     diet === opt.id
-                      ? "border-ink bg-ink text-white"
-                      : "border-rule bg-white text-ink hover:bg-paper"
+                      ? "border-twiggy-500 bg-twiggy-50 text-twiggy-700 ring-2 ring-twiggy-100"
+                      : "border-zinc-200 bg-cream-50 text-zinc-700 hover:bg-zinc-50"
                   }`}
                 >
-                  {opt.label}
+                  {opt.emoji} {opt.label}
                 </button>
               ))}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-ink-muted mb-1.5">Allergens</label>
-            <div className="flex flex-wrap gap-1.5">
+            <label className="block text-xs font-bold text-zinc-700 mb-2">Blocked allergens</label>
+            <div className="flex flex-wrap gap-2">
               {ALLERGENS.map((a) => (
                 <button
                   key={a.id}
                   type="button"
                   onClick={() => toggleAllergen(a.id)}
-                  className={`rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border transition ${
                     allergens.includes(a.id)
                       ? "border-red-300 bg-red-50 text-red-700"
-                      : "border-rule bg-white text-ink-muted hover:text-ink"
+                      : "border-zinc-200 bg-cream-50 text-zinc-600 hover:bg-zinc-100"
                   }`}
                 >
-                  {a.label}
+                  {a.emoji} {a.label}
                 </button>
               ))}
             </div>
@@ -174,43 +176,47 @@ export const ProfilePage: React.FC = () => {
 
           <button
             type="submit"
-            className="rounded-lg bg-chili-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-chili-600 transition"
+            className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-twiggy-500 to-twiggy-600 px-6 py-3 text-sm font-bold text-white shadow-glow hover:from-twiggy-600 hover:to-twiggy-700 transition"
           >
-            Save changes
+            <Save className="h-4 w-4" /> Save preferences
           </button>
         </form>
       </div>
 
       <div className="grid sm:grid-cols-2 gap-4">
-        <div className="rounded-lg border border-rule bg-white p-5">
-          <h2 className="text-sm font-semibold text-ink">Order memory</h2>
+        <div className="rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-card">
+          <h2 className="flex items-center gap-2 font-extrabold text-charcoal-900">
+            <Sparkles className="h-4 w-4 text-twiggy-500" /> Taste memory
+          </h2>
           {preferences && preferences.totalOrders > 0 ? (
-            <div className="mt-2.5 space-y-1 text-xs text-ink-muted">
-              <p>Orders placed: <span className="text-ink font-medium">{preferences.totalOrders}</span></p>
-              <p>Average order: <span className="text-ink font-medium">₹{preferences.avgOrderValue}</span></p>
-              <p>Favorite cuisines: <span className="text-ink font-medium">{preferences.favoriteCuisines.join(", ")}</span></p>
-              <p>Preferred spice: <span className="text-ink font-medium">{preferences.preferredSpice ?? "-"}/5</span></p>
+            <div className="mt-3 space-y-1.5 text-xs text-zinc-600">
+              <p>Orders placed: <strong className="text-charcoal-900">{preferences.totalOrders}</strong></p>
+              <p>Average order: <strong className="text-charcoal-900">₹{preferences.avgOrderValue}</strong></p>
+              <p>Top cuisines: <strong className="text-charcoal-900">{preferences.favoriteCuisines.join(", ")}</strong></p>
+              <p>Preferred spice: <strong className="text-charcoal-900">{preferences.preferredSpice ?? "-"}/5</strong></p>
             </div>
           ) : (
-            <p className="mt-1.5 text-xs text-ink-muted">
-              Learned automatically after your first order.
+            <p className="mt-2 text-xs text-zinc-500">
+              Place an order and Genie will automatically remember your favorite cuisines and spice level.
             </p>
           )}
         </div>
 
-        <div className="rounded-lg border border-rule bg-white p-5 flex flex-col justify-between">
+        <div className="rounded-3xl border border-zinc-200/80 bg-gradient-to-br from-charcoal-900 to-charcoal-800 p-6 text-white shadow-card flex flex-col justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-ink">Group order</h2>
-            <p className="mt-1.5 text-xs text-ink-muted">
-              Create a shareable link so friends or teammates can add dishes to one list.
+            <h2 className="flex items-center gap-2 font-extrabold">
+              <Share2 className="h-4 w-4 text-twiggy-400" /> Group ordering
+            </h2>
+            <p className="mt-2 text-xs text-zinc-300 leading-relaxed">
+              Share one link with friends or teammates so everyone adds their own dish together.
             </p>
           </div>
           <button
             type="button"
             onClick={startGroupOrder}
-            className="mt-4 w-full rounded-lg border border-rule bg-paper py-2 text-xs font-medium text-ink hover:border-[#cfc8bd] transition"
+            className="mt-4 w-full rounded-full bg-twiggy-500 py-2.5 text-xs font-bold text-white hover:bg-twiggy-400 transition"
           >
-            Create group link
+            Create shareable link
           </button>
         </div>
       </div>
