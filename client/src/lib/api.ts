@@ -51,6 +51,14 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const api = {
   // Auth
+  authConfig: () =>
+    request<{
+      googleEnabled: boolean;
+      googleClientId: string | null;
+      captchaEnabled: boolean;
+      turnstileSiteKey: string | null;
+    }>("/api/auth/config"),
+
   register: (payload: {
     name: string;
     email: string;
@@ -60,10 +68,20 @@ export const api = {
     diet: string;
     allergens: string[];
     defaultBudget: number;
+    captchaToken?: string;
   }) => request<{ token: string; user: User }>("/api/auth/register", { method: "POST", body: JSON.stringify(payload) }),
 
-  login: (payload: { email: string; password: string }) =>
+  login: (payload: { email: string; password: string; captchaToken?: string }) =>
     request<{ token: string; user: User }>("/api/auth/login", { method: "POST", body: JSON.stringify(payload) }),
+
+  googleLogin: (payload: {
+    credential: string;
+    city?: string;
+    diet?: string;
+    allergens?: string[];
+    defaultBudget?: number;
+    captchaToken?: string;
+  }) => request<{ token: string; user: User }>("/api/auth/google", { method: "POST", body: JSON.stringify(payload) }),
 
   evalToken: (payload: { diet: string; allergens: string[]; city: string; budget: number }) =>
     request<{ token: string; user: User }>("/api/eval/token", { method: "POST", body: JSON.stringify(payload) }),

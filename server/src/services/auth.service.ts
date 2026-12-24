@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
+import { OAuth2Client } from "google-auth-library";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
-import { env } from "../config/env.js";
+import { env, isGoogleOAuthConfigured } from "../config/env.js";
 import { AppError } from "../db/errors.js";
 import { prisma } from "../db/prisma.js";
 import {
@@ -25,11 +26,22 @@ export const registerSchema = z.object({
   diet: z.string().default("veg"),
   allergens: z.array(z.string()).default([]),
   defaultBudget: z.number().int().min(50).max(50000).default(500),
+  captchaToken: z.string().optional(),
 });
 
 export const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
+  captchaToken: z.string().optional(),
+});
+
+export const googleAuthSchema = z.object({
+  credential: z.string().min(20),
+  city: z.string().min(2).max(80).optional(),
+  diet: z.string().optional(),
+  allergens: z.array(z.string()).optional(),
+  defaultBudget: z.number().int().min(50).max(50000).optional(),
+  captchaToken: z.string().optional(),
 });
 
 export const updateProfileSchema = z.object({
@@ -152,6 +164,99 @@ export async function loginUser(input: z.infer<typeof loginSchema>) {
     allergens: found.allergens,
     defaultBudget: found.defaultBudget,
   };
+
+  const token = signUserJwt(user);
+  return { token, user: serializeUser(user) };
+}
+
+export async function loginWithGoogle(input: z.infer<typeof googleAuthSchema>) {
+  if (!isGoogleOAuthConfigured()) {
+    throw new AppError(
+      503,
+      "GOOGLE_OAUTH_NOT_CONFIGURED",
+      "Google Sign-In is not configured on the server yet. Set GOOGLE_CLIENT_ID to enable it."
+    );
+  }
+
+  const clientId = env.GOOGLE_CLIENT_ID.trim();
+  const client = new OAuth2Client(clientId);
+
+  let payload;
+  try {
+    const ticket = await client.verifyIdToken({
+      idToken: input.credential,
+      audience: clientId,
+    });
+    payload = ticket.getPayload();
+  } catch (err) {
+    throw new AppError(
+      401,
+      "INVALID_GOOGLE_TOKEN",
+      "Google authentication token could not be verified.",
+      { reason: err instanceof Error ? err.message : "verification_failed" }
+    );
+  }
+
+  if (!payload?.email || !payload.email_verified) {
+    throw new AppError(
+      403,
+      "GOOGLE_EMAIL_UNVERIFIED",
+      "Your Google account email must be verified to sign in."
+    );
+  }
+
+  const email = payload.email.trim().toLowerCase();
+  let user = await prisma.user.findUnique({
+    where: { email },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      isEvalUser: true,
+      address: true,
+      city: true,
+      lat: true,
+      lng: true,
+      diet: true,
+      allergens: true,
+      defaultBudget: true,
+    },
+  });
+
+  if (!user) {
+    const city = normalizeCity(input.city ?? "Bengaluru");
+    const center = getCityCenter(city);
+    // Random unguessable password hash so Google-only accounts cannot be password-logged-in
+    const randomHash = await bcrypt.hash(crypto.randomBytes(32).toString("base64url"), 10);
+
+    user = await prisma.user.create({
+      data: {
+        email,
+        passwordHash: randomHash,
+        name: payload.name?.trim() || email.split("@")[0],
+        city,
+        address: center.address,
+        lat: center.lat,
+        lng: center.lng,
+        diet: normalizeDiet(input.diet ?? "veg"),
+        allergens: normalizeAllergens(input.allergens ?? []),
+        defaultBudget: input.defaultBudget ?? 500,
+      },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        isEvalUser: true,
+        address: true,
+        city: true,
+        lat: true,
+        lng: true,
+        diet: true,
+        allergens: true,
+        defaultBudget: true,
+      },
+    });
+  }
 
   const token = signUserJwt(user);
   return { token, user: serializeUser(user) };

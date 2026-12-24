@@ -28,6 +28,12 @@ services:
         value: "15000"
       - key: ORDER_STAGE_ADVANCE_SECONDS
         value: "20"
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: TURNSTILE_SITE_KEY
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
 
   - type: web
     name: twiggy-genie-mcp

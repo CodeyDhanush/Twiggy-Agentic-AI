@@ -7,7 +7,15 @@ interface AuthContextValue {
   preferences: UserPreferences | null;
   cart: Cart | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, captchaToken?: string) => Promise<void>;
+  loginWithGoogle: (payload: {
+    credential: string;
+    city?: string;
+    diet?: string;
+    allergens?: string[];
+    defaultBudget?: number;
+    captchaToken?: string;
+  }) => Promise<void>;
   register: (payload: {
     name: string;
     email: string;
@@ -17,6 +25,7 @@ interface AuthContextValue {
     diet: string;
     allergens: string[];
     defaultBudget: number;
+    captchaToken?: string;
   }) => Promise<void>;
   loginAsEval: (payload: { diet: string; allergens: string[]; city: string; budget: number }) => Promise<void>;
   logout: () => void;
@@ -71,8 +80,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     void refreshUser();
   }, [refreshUser]);
 
-  const login = async (email: string, password: string) => {
-    const res = await api.login({ email, password });
+  const login = async (email: string, password: string, captchaToken?: string) => {
+    const res = await api.login({ email, password, captchaToken });
+    setStoredToken(res.token);
+    setUser(res.user);
+    await refreshCart();
+  };
+
+  const loginWithGoogle = async (payload: {
+    credential: string;
+    city?: string;
+    diet?: string;
+    allergens?: string[];
+    defaultBudget?: number;
+    captchaToken?: string;
+  }) => {
+    const res = await api.googleLogin(payload);
     setStoredToken(res.token);
     setUser(res.user);
     await refreshCart();
@@ -87,6 +110,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     diet: string;
     allergens: string[];
     defaultBudget: number;
+    captchaToken?: string;
   }) => {
     const res = await api.register(payload);
     setStoredToken(res.token);
@@ -116,6 +140,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         cart,
         loading,
         login,
+        loginWithGoogle,
         register,
         loginAsEval,
         logout,

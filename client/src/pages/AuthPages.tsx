@@ -1,7 +1,37 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles } from "lucide-react";
+import { GoogleSignInButton } from "../components/GoogleSignInButton";
+import { TurnstileWidget } from "../components/TurnstileWidget";
 import { useAuth } from "../context/AuthContext";
+import { api } from "../lib/api";
+
+interface AuthConfig {
+  googleEnabled: boolean;
+  googleClientId: string | null;
+  captchaEnabled: boolean;
+  turnstileSiteKey: string | null;
+}
+
+function useAuthConfig(): AuthConfig {
+  const [cfg, setCfg] = useState<AuthConfig>({
+    googleEnabled: false,
+    googleClientId: null,
+    captchaEnabled: false,
+    turnstileSiteKey: null,
+  });
+
+  useEffect(() => {
+    void api
+      .authConfig()
+      .then(setCfg)
+      .catch(() => {
+        // Keep safe defaults if config endpoint temporarily unavailable
+      });
+  }, []);
+
+  return cfg;
+}
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 
@@ -57,22 +87,52 @@ const SideShowcase: React.FC<{ headline: string; subtext: string }> = ({ headlin
 );
 
 export const LoginPage: React.FC = () => {
-  const { login, loginAsEval } = useAuth();
+  const { login, loginWithGoogle, loginAsEval } = useAuth();
+  const authConfig = useAuthConfig();
   const navigate = useNavigate();
   const [email, setEmail] = useState("demo@twiggy.ai");
   const [password, setPassword] = useState("TwiggyDemo@123");
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const onCaptchaToken = useCallback((token: string | null) => {
+    setCaptchaToken(token);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (authConfig.captchaEnabled && !captchaToken) {
+      setError("Please complete the CAPTCHA check first.");
+      return;
+    }
     setBusy(true);
     try {
-      await login(email, password);
+      await login(email, password, captchaToken ?? undefined);
       navigate("/app");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
+      if (authConfig.captchaEnabled) setCaptchaReset((n) => n + 1);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGoogleCredential = async (credential: string) => {
+    setError(null);
+    if (authConfig.captchaEnabled && !captchaToken) {
+      setError("Please complete the CAPTCHA check before signing in with Google.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await loginWithGoogle({ credential, captchaToken: captchaToken ?? undefined });
+      navigate("/app");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Google Sign-In failed");
+      if (authConfig.captchaEnabled) setCaptchaReset((n) => n + 1);
     } finally {
       setBusy(false);
     }
@@ -141,15 +201,39 @@ export const LoginPage: React.FC = () => {
                 className="w-full rounded-2xl border border-zinc-200 bg-cream-50 px-4 py-3 text-sm focus:border-twiggy-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-twiggy-100 transition"
               />
             </div>
+            {authConfig.captchaEnabled && authConfig.turnstileSiteKey && (
+              <div className="pt-1">
+                <TurnstileWidget
+                  siteKey={authConfig.turnstileSiteKey}
+                  onToken={onCaptchaToken}
+                  resetSignal={captchaReset}
+                />
+              </div>
+            )}
             <button
               type="submit"
-              disabled={busy}
+              disabled={busy || (authConfig.captchaEnabled && !captchaToken)}
               className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-twiggy-500 to-twiggy-600 py-3.5 text-sm font-bold text-white shadow-glow hover:from-twiggy-600 hover:to-twiggy-700 disabled:opacity-60 transition"
             >
               {busy ? "Signing in..." : "Sign in to Genie"}
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
+
+          {authConfig.googleEnabled && authConfig.googleClientId && (
+            <div className="mt-4 space-y-3">
+              <div className="flex items-center gap-3 text-[11px] font-semibold text-zinc-400">
+                <span className="h-px flex-1 bg-zinc-200" />
+                OR
+                <span className="h-px flex-1 bg-zinc-200" />
+              </div>
+              <GoogleSignInButton
+                clientId={authConfig.googleClientId}
+                onCredential={(cred) => void handleGoogleCredential(cred)}
+                text="signin_with"
+              />
+            </div>
+          )}
 
           <div className="mt-6 pt-5 border-t border-zinc-100">
             <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-2.5">
@@ -188,7 +272,8 @@ export const LoginPage: React.FC = () => {
 };
 
 export const RegisterPage: React.FC = () => {
-  const { register } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
+  const authConfig = useAuthConfig();
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -198,8 +283,14 @@ export const RegisterPage: React.FC = () => {
   const [diet, setDiet] = useState("veg");
   const [allergens, setAllergens] = useState<string[]>([]);
   const [budget, setBudget] = useState(500);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const onCaptchaToken = useCallback((token: string | null) => {
+    setCaptchaToken(token);
+  }, []);
 
   const toggleAllergen = (a: string) => {
     setAllergens((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]));
@@ -208,6 +299,10 @@ export const RegisterPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (authConfig.captchaEnabled && !captchaToken) {
+      setError("Please complete the CAPTCHA check first.");
+      return;
+    }
     setBusy(true);
     try {
       await register({
@@ -219,10 +314,37 @@ export const RegisterPage: React.FC = () => {
         diet,
         allergens,
         defaultBudget: Number(budget) || 500,
+        captchaToken: captchaToken ?? undefined,
       });
       navigate("/app");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");
+      if (authConfig.captchaEnabled) setCaptchaReset((n) => n + 1);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGoogleCredential = async (credential: string) => {
+    setError(null);
+    if (authConfig.captchaEnabled && !captchaToken) {
+      setError("Please complete the CAPTCHA check before signing up with Google.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await loginWithGoogle({
+        credential,
+        city,
+        diet,
+        allergens,
+        defaultBudget: Number(budget) || 500,
+        captchaToken: captchaToken ?? undefined,
+      });
+      navigate("/app");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Google Sign-Up failed");
+      if (authConfig.captchaEnabled) setCaptchaReset((n) => n + 1);
     } finally {
       setBusy(false);
     }
@@ -382,15 +504,40 @@ export const RegisterPage: React.FC = () => {
               </div>
             </div>
 
+            {authConfig.captchaEnabled && authConfig.turnstileSiteKey && (
+              <div className="pt-1">
+                <TurnstileWidget
+                  siteKey={authConfig.turnstileSiteKey}
+                  onToken={onCaptchaToken}
+                  resetSignal={captchaReset}
+                />
+              </div>
+            )}
+
             <button
               type="submit"
-              disabled={busy}
+              disabled={busy || (authConfig.captchaEnabled && !captchaToken)}
               className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-twiggy-500 to-twiggy-600 py-3.5 text-sm font-bold text-white shadow-glow hover:from-twiggy-600 hover:to-twiggy-700 disabled:opacity-60 transition"
             >
               {busy ? "Creating your profile..." : "Create account & start ordering"}
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
+
+          {authConfig.googleEnabled && authConfig.googleClientId && (
+            <div className="mt-4 space-y-3">
+              <div className="flex items-center gap-3 text-[11px] font-semibold text-zinc-400">
+                <span className="h-px flex-1 bg-zinc-200" />
+                OR
+                <span className="h-px flex-1 bg-zinc-200" />
+              </div>
+              <GoogleSignInButton
+                clientId={authConfig.googleClientId}
+                onCredential={(cred) => void handleGoogleCredential(cred)}
+                text="signup_with"
+              />
+            </div>
+          )}
 
           <p className="mt-5 text-center text-xs text-zinc-500">
             Already have an account?{" "}
