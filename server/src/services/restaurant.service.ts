@@ -35,11 +35,14 @@ export async function searchRestaurants(
   params: RestaurantSearchParams,
   userProfile?: UserPolicyProfile & { city?: string; lat?: number; lng?: number }
 ) {
-  const effectiveCity = params.city
-    ? normalizeCity(params.city)
-    : userProfile?.city
-      ? normalizeCity(userProfile.city)
-      : undefined;
+  const isAllCities = params.city?.trim().toLowerCase() === "all";
+  const effectiveCity = isAllCities
+    ? undefined
+    : params.city
+      ? normalizeCity(params.city)
+      : userProfile?.city
+        ? normalizeCity(userProfile.city)
+        : undefined;
 
   const userCoords =
     userProfile?.lat !== undefined && userProfile?.lng !== undefined

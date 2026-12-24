@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
+  Trash2,
 } from "lucide-react";
 import { CartPanel } from "../components/CartPanel";
 import { DietBadge } from "../components/DietBadge";
@@ -186,6 +187,21 @@ export const GenieDashboardPage: React.FC = () => {
   const startNewChat = () => {
     setActiveConvId(undefined);
     setMessages([]);
+  };
+
+  const handleDeleteConversation = async (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    try {
+      await api.deleteConversation(id);
+      setConversations((prev) => prev.filter((c) => c.id !== id));
+      if (activeConvId === id) {
+        setActiveConvId(undefined);
+        setMessages([]);
+      }
+      showToast("Chat deleted");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not delete chat.");
+    }
   };
 
   const quickAddDish = async (dish: InlineDishRec) => {
@@ -367,18 +383,31 @@ export const GenieDashboardPage: React.FC = () => {
             </p>
           )}
           {conversations.map((c) => (
-            <button
+            <div
               key={c.id}
-              type="button"
-              onClick={() => openConversation(c.id)}
-              className={`w-full rounded-xl px-3 py-2 text-left text-xs transition truncate ${
+              className={`group flex items-center gap-1 rounded-xl px-2 py-1.5 text-xs transition ${
                 activeConvId === c.id
                   ? "bg-twiggy-50 font-bold text-twiggy-700 border border-twiggy-200"
                   : "text-zinc-600 hover:bg-zinc-100"
               }`}
             >
-              {c.title}
-            </button>
+              <button
+                type="button"
+                onClick={() => openConversation(c.id)}
+                className="flex-1 text-left truncate px-1 py-0.5"
+              >
+                {c.title}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => void handleDeleteConversation(e, c.id)}
+                className="opacity-70 group-hover:opacity-100 rounded-lg p-1 text-zinc-400 hover:bg-red-50 hover:text-red-600 transition shrink-0"
+                title="Delete chat"
+                aria-label={`Delete ${c.title}`}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
           ))}
         </div>
 

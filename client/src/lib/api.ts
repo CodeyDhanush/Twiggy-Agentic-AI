@@ -140,6 +140,10 @@ export const api = {
       title: string;
       messages: Array<{ id: string; role: "USER" | "ASSISTANT"; content: string; toolCalls?: ToolTrace[]; metadata?: Record<string, unknown>; createdAt: string }>;
     }>(`/api/conversations/${encodeURIComponent(id)}`),
+  deleteConversation: (id: string) =>
+    request<{ deleted: boolean; id: string }>(`/api/conversations/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
 
   // Group ordering (Bonus)
   createGroup: (payload: { title?: string; restaurant_id?: string }) =>

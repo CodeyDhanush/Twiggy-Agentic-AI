@@ -31,7 +31,7 @@ export const DiscoverPage: React.FC = () => {
     void api
       .searchRestaurants({
         query: query || undefined,
-        city: city || undefined,
+        city: city || "all",
         cuisine: cuisine || undefined,
         max_price: maxPrice ? Number(maxPrice) : undefined,
         min_rating: minRating ? Number(minRating) : undefined,
