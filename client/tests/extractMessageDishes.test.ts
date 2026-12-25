@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractMessageDishes } from "../src/lib/extractMessageDishes";
-import { assignUniqueDishPhotos } from "../src/lib/foodMedia";
+import { assignUniqueDishPhotos, FOOD_PHOTOS } from "../src/lib/foodMedia";
 import type { ToolTrace } from "../src/types";
 
 const searchTrace: ToolTrace = {
@@ -254,20 +254,52 @@ describe("extractMessageDishes — exact MCP item matching (no extra dishes)", (
     const dishes = extractMessageDishes([dupCatalogTrace], reply);
     expect(dishes).toHaveLength(6);
 
-    // Every single one of the 6 cards gets a UNIQUE photo URL!
+    // All 5 distinct relevant biryani photos are used (never unrelated cake/seafood!)
     const photoMap = assignUniqueDishPhotos(dishes);
     const urls = dishes.map((d) => photoMap.get(d.id)?.url);
-    expect(new Set(urls).size).toBe(6);
+    expect(new Set(urls).size).toBe(5);
   });
 
-  it("guarantees unique food images across 6 biryani dishes even within the same cuisine", () => {
-    const sixBiryanis = Array.from({ length: 6 }, (_, i) => ({
+  it("guarantees UNIQUE AND RELEVANT biryani images across 5 biryani dishes (never cake/seafood)", () => {
+    const allowedBiryaniUrls = new Set([
+      FOOD_PHOTOS.biryani,
+      FOOD_PHOTOS.biryani2,
+      FOOD_PHOTOS.biryani3,
+      FOOD_PHOTOS.biryani4,
+      FOOD_PHOTOS.biryani5,
+    ]);
+    const fiveBiryanis = Array.from({ length: 5 }, (_, i) => ({
       id: `DB${i}`,
       name: `Hyderabadi Biryani ${i + 1}`,
       cuisine: "Biryani",
     }));
+    const photoMap = assignUniqueDishPhotos(fiveBiryanis);
+    const urls = fiveBiryanis.map((d) => photoMap.get(d.id)?.url ?? "");
+    expect(new Set(urls).size).toBe(5);
+    for (const u of urls) {
+      expect(allowedBiryaniUrls.has(u)).toBe(true);
+    }
+  });
+
+  it("assigns strictly RELEVANT photos for 6 biryanis without ever falling back to unrelated foods", () => {
+    const allowedBiryaniUrls = new Set([
+      FOOD_PHOTOS.biryani,
+      FOOD_PHOTOS.biryani2,
+      FOOD_PHOTOS.biryani3,
+      FOOD_PHOTOS.biryani4,
+      FOOD_PHOTOS.biryani5,
+    ]);
+    const sixBiryanis = Array.from({ length: 6 }, (_, i) => ({
+      id: `DB${i}`,
+      name: `Paneer Biryani ${i + 1}`,
+      cuisine: "Biryani",
+    }));
     const photoMap = assignUniqueDishPhotos(sixBiryanis);
-    const urls = sixBiryanis.map((d) => photoMap.get(d.id)?.url);
-    expect(new Set(urls).size).toBe(6);
+    const urls = sixBiryanis.map((d) => photoMap.get(d.id)?.url ?? "");
+    // All 5 distinct biryani photos are used before any single biryani photo repeats
+    expect(new Set(urls).size).toBe(5);
+    for (const u of urls) {
+      expect(allowedBiryaniUrls.has(u)).toBe(true);
+    }
   });
 });
