@@ -55,11 +55,11 @@ const AuthVisualPanel: React.FC<{ headline: string; description: string }> = ({
   headline,
   description,
 }) => (
-  <div className="hidden lg:flex flex-col justify-between bg-forest-800 text-white p-10 xl:p-12 relative overflow-hidden">
+  <div className="hidden lg:flex flex-col justify-between texture-cocoa text-cream p-10 xl:p-12 relative overflow-hidden border-r-4 border-gold/50">
     <div className="absolute inset-0 opacity-20">
       <FoodImage src={FOOD_PHOTOS.thali} alt="Indian food spread" className="h-full w-full" />
     </div>
-    <div className="absolute inset-0 bg-gradient-to-t from-forest-900 via-forest-800/90 to-forest-800/80" />
+    <div className="absolute inset-0 bg-gradient-to-t from-espresso via-cocoa/85 to-cocoa/75" />
 
     <div className="relative z-10">
       <Link to="/">
@@ -72,24 +72,27 @@ const AuthVisualPanel: React.FC<{ headline: string; description: string }> = ({
         <FoodImage
           src={FOOD_PHOTOS.biryani}
           alt="Biryani"
-          className="aspect-[4/3] rounded-xl border border-white/15"
+          eager
+          className="aspect-[4/3] rounded-xl border-2 border-gold/45 shadow-elevated"
         />
         <FoodImage
-          src={FOOD_PHOTOS.southIndian}
-          alt="South Indian"
-          className="aspect-[4/3] rounded-xl border border-white/15"
+          src={FOOD_PHOTOS.dosa}
+          alt="Masala Dosa"
+          eager
+          className="aspect-[4/3] rounded-xl border-2 border-caramel shadow-elevated"
         />
         <FoodImage
-          src={FOOD_PHOTOS.northIndian}
-          alt="North Indian"
-          className="aspect-[4/3] rounded-xl border border-white/15"
+          src={FOOD_PHOTOS.streetFood}
+          alt="Pav Bhaji"
+          eager
+          className="aspect-[4/3] rounded-xl border-2 border-olive shadow-elevated"
         />
       </div>
 
-      <h2 className="font-heading text-3xl font-bold leading-tight tracking-tight max-w-md">
+      <h2 className="font-display text-3xl xl:text-4xl font-bold leading-tight tracking-tight max-w-md text-cream">
         {headline}
       </h2>
-      <p className="text-sm text-forest-100/90 leading-relaxed max-w-md">{description}</p>
+      <p className="text-sm text-sand/90 leading-relaxed max-w-md">{description}</p>
 
       <ul className="space-y-3 pt-1">
         {[
@@ -97,16 +100,16 @@ const AuthVisualPanel: React.FC<{ headline: string; description: string }> = ({
           "Conversational ordering powered by Gemini & MCP",
           "Transparent pricing with single-use order confirmation",
         ].map((item) => (
-          <li key={item} className="flex items-start gap-2.5 text-xs text-sage-100">
-            <CheckCircle2 className="h-4 w-4 text-[#F8B690] shrink-0 mt-0.5" />
+          <li key={item} className="flex items-start gap-2.5 text-xs text-cream/90">
+            <CheckCircle2 className="h-4 w-4 text-gold shrink-0 mt-0.5" />
             <span>{item}</span>
           </li>
         ))}
       </ul>
     </div>
 
-    <div className="relative z-10 flex items-center gap-2 text-[11px] text-forest-200">
-      <ShieldCheck className="h-4 w-4 text-[#F8B690]" />
+    <div className="relative z-10 flex items-center gap-2 text-[11px] text-sand/85">
+      <ShieldCheck className="h-4 w-4 text-gold" />
       Secured with JWT, Cloudflare Turnstile &amp; Google OAuth 2.0
     </div>
   </div>
@@ -176,7 +179,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-ivory">
+    <div className="min-h-screen grid lg:grid-cols-2 texture-sand">
       <AuthVisualPanel
         headline="Welcome back to your personal food concierge."
         description="Sign in to access your saved preferences, live cart, order history, and conversations with Genie."
@@ -187,7 +190,7 @@ export const LoginPage: React.FC = () => {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35 }}
-          className="w-full max-w-md rounded-2xl border border-border bg-white p-7 sm:p-9 shadow-surface"
+          className="w-full max-w-md rounded-2xl border border-caramel/40 bg-cream p-7 sm:p-9 shadow-elevated"
         >
           <div className="lg:hidden mb-6">
             <Link to="/">
@@ -195,13 +198,13 @@ export const LoginPage: React.FC = () => {
             </Link>
           </div>
 
-          <h1 className="font-heading text-2xl font-bold text-charcoal">Sign in</h1>
-          <p className="text-sm text-charcoal-500 mt-1">
+          <h1 className="font-display text-3xl font-bold text-cocoa">Sign in</h1>
+          <p className="text-sm text-espresso-600 mt-1">
             Enter your account details to continue ordering.
           </p>
 
           {error && (
-            <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+            <div className="mt-4 rounded-xl border border-[#8E2A1E]/40 bg-[#F4DFD8] px-3.5 py-2.5 text-xs font-semibold text-[#7D241C]">
               {error}
             </div>
           )}
@@ -248,10 +251,10 @@ export const LoginPage: React.FC = () => {
 
           {authConfig.googleEnabled && authConfig.googleClientId && (
             <div className="mt-5 space-y-3">
-              <div className="flex items-center gap-3 text-[11px] font-medium text-charcoal-500">
-                <span className="h-px flex-1 bg-border" />
+              <div className="flex items-center gap-3 text-[11px] font-semibold text-caramel">
+                <span className="h-px flex-1 bg-caramel/30" />
                 OR
-                <span className="h-px flex-1 bg-border" />
+                <span className="h-px flex-1 bg-caramel/30" />
               </div>
               <GoogleSignInButton
                 clientId={authConfig.googleClientId}
@@ -261,14 +264,14 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
-          <div className="mt-6 pt-5 border-t border-border">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-charcoal-500 mb-2.5">
+          <div className="mt-6 pt-5 border-t border-caramel/25">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-caramel mb-2.5">
               Quick evaluator profiles
             </p>
             <div className="grid grid-cols-2 gap-2.5">
               <Button
                 type="button"
-                variant="secondary"
+                variant="olive"
                 size="sm"
                 disabled={busy}
                 onClick={() => void quickEval("veg", ["peanut"], "Bengaluru")}
@@ -277,7 +280,7 @@ export const LoginPage: React.FC = () => {
               </Button>
               <Button
                 type="button"
-                variant="secondary"
+                variant="caramel"
                 size="sm"
                 disabled={busy}
                 onClick={() => void quickEval("jain", ["gluten"], "Delhi")}
@@ -287,9 +290,9 @@ export const LoginPage: React.FC = () => {
             </div>
           </div>
 
-          <p className="mt-6 text-center text-xs text-charcoal-500">
+          <p className="mt-6 text-center text-xs text-espresso-600">
             New to Twiggy Genie?{" "}
-            <Link to="/register" className="font-semibold text-forest-800 hover:underline">
+            <Link to="/register" className="font-bold text-cocoa hover:text-terracotta underline">
               Create an account
             </Link>
           </p>
@@ -377,7 +380,7 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-[0.88fr_1.12fr] bg-ivory">
+    <div className="min-h-screen grid lg:grid-cols-[0.88fr_1.12fr] texture-sand">
       <AuthVisualPanel
         headline="Tell Genie what you eat once. Enjoy safer ordering every time."
         description="Your dietary preference, allergen exclusions, city, and budget are enforced automatically across every search and checkout."
@@ -388,7 +391,7 @@ export const RegisterPage: React.FC = () => {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35 }}
-          className="w-full max-w-xl rounded-2xl border border-border bg-white p-7 sm:p-9 shadow-surface"
+          className="w-full max-w-xl rounded-2xl border border-caramel/40 bg-cream p-7 sm:p-9 shadow-elevated"
         >
           <div className="lg:hidden mb-5">
             <Link to="/">
@@ -396,13 +399,13 @@ export const RegisterPage: React.FC = () => {
             </Link>
           </div>
 
-          <h1 className="font-heading text-2xl font-bold text-charcoal">Create account</h1>
-          <p className="text-sm text-charcoal-500 mt-1">
+          <h1 className="font-display text-3xl font-bold text-cocoa">Create account</h1>
+          <p className="text-sm text-espresso-600 mt-1">
             Set up your food profile to get started.
           </p>
 
           {error && (
-            <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+            <div className="mt-4 rounded-xl border border-[#8E2A1E]/40 bg-[#F4DFD8] px-3.5 py-2.5 text-xs font-semibold text-[#7D241C]">
               {error}
             </div>
           )}
@@ -468,9 +471,7 @@ export const RegisterPage: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-charcoal-600">
-                Dietary preference
-              </label>
+              <label className="block text-xs font-semibold text-cocoa">Dietary preference</label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {DIET_OPTIONS.map((opt) => {
                   const selected = diet === opt.id;
@@ -481,12 +482,18 @@ export const RegisterPage: React.FC = () => {
                       onClick={() => setDiet(opt.id)}
                       className={`rounded-xl border p-3 text-left transition ${
                         selected
-                          ? "border-forest-800 bg-sage-100 ring-1 ring-forest-800"
-                          : "border-border bg-white hover:bg-sage-50"
+                          ? "border-cocoa bg-cocoa text-cream shadow-surface"
+                          : "border-border bg-sand-light text-espresso hover:border-caramel"
                       }`}
                     >
-                      <p className="text-xs font-semibold text-charcoal">{opt.label}</p>
-                      <p className="text-[10px] text-charcoal-500 mt-0.5">{opt.desc}</p>
+                      <p className="text-xs font-bold">{opt.label}</p>
+                      <p
+                        className={`text-[10px] mt-0.5 ${
+                          selected ? "text-sand/85" : "text-espresso-600"
+                        }`}
+                      >
+                        {opt.desc}
+                      </p>
                     </button>
                   );
                 })}
@@ -494,7 +501,7 @@ export const RegisterPage: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-charcoal-600">
+              <label className="block text-xs font-semibold text-cocoa">
                 Allergens to strictly exclude
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -505,10 +512,10 @@ export const RegisterPage: React.FC = () => {
                       key={a.id}
                       type="button"
                       onClick={() => toggleAllergen(a.id)}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                         selected
-                          ? "border-red-300 bg-red-50 text-red-700"
-                          : "border-border bg-white text-charcoal-600 hover:bg-sage-50"
+                          ? "border-[#8E2A1E] bg-[#8E2A1E] text-cream"
+                          : "border-border bg-sand-light text-espresso hover:border-caramel"
                       }`}
                     >
                       {a.label}
@@ -542,10 +549,10 @@ export const RegisterPage: React.FC = () => {
 
           {authConfig.googleEnabled && authConfig.googleClientId && (
             <div className="mt-5 space-y-3">
-              <div className="flex items-center gap-3 text-[11px] font-medium text-charcoal-500">
-                <span className="h-px flex-1 bg-border" />
+              <div className="flex items-center gap-3 text-[11px] font-semibold text-caramel">
+                <span className="h-px flex-1 bg-caramel/30" />
                 OR
-                <span className="h-px flex-1 bg-border" />
+                <span className="h-px flex-1 bg-caramel/30" />
               </div>
               <GoogleSignInButton
                 clientId={authConfig.googleClientId}
@@ -555,9 +562,9 @@ export const RegisterPage: React.FC = () => {
             </div>
           )}
 
-          <p className="mt-5 text-center text-xs text-charcoal-500">
+          <p className="mt-5 text-center text-xs text-espresso-600">
             Already have an account?{" "}
-            <Link to="/login" className="font-semibold text-forest-800 hover:underline">
+            <Link to="/login" className="font-bold text-cocoa hover:text-terracotta underline">
               Sign in
             </Link>
           </p>

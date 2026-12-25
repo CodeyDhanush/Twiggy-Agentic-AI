@@ -78,7 +78,7 @@ export const MenuPage: React.FC = () => {
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl px-5 py-8 space-y-5">
-        <LoadingSkeleton className="h-56 w-full rounded-2xl" />
+        <LoadingSkeleton className="h-60 w-full rounded-2xl" />
         <div className="grid gap-4 md:grid-cols-2">
           {Array.from({ length: 6 }).map((_, i) => (
             <LoadingSkeleton key={i} className="h-32 w-full rounded-2xl" />
@@ -91,15 +91,15 @@ export const MenuPage: React.FC = () => {
   if (!restaurant) {
     return (
       <div className="mx-auto max-w-4xl px-5 py-14 text-center">
-        <p className="font-heading text-lg font-semibold text-charcoal">Restaurant not found</p>
-        <Link to="/discover" className="mt-2 inline-block text-sm font-medium text-forest-800 underline">
+        <p className="font-display text-2xl font-bold text-cocoa">Restaurant not found</p>
+        <Link to="/discover" className="mt-2 inline-block text-sm font-semibold text-caramel underline">
           Back to kitchens
         </Link>
       </div>
     );
   }
 
-  const cover = getCuisinePhoto(restaurant.cuisine);
+  const cover = getCuisinePhoto(restaurant.cuisine, restaurant.id);
   const filteredDishes = dishes.filter((d) =>
     !query.trim() ? true : d.name.toLowerCase().includes(query.trim().toLowerCase())
   );
@@ -114,79 +114,83 @@ export const MenuPage: React.FC = () => {
 
       <Link
         to="/discover"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-charcoal-500 hover:text-charcoal mb-4 transition"
+        className="inline-flex items-center gap-1.5 text-xs font-bold text-cocoa hover:text-terracotta mb-4 transition"
       >
         <ArrowLeft className="h-3.5 w-3.5" /> Back to kitchens
       </Link>
 
-      {/* Immersive Cover Banner */}
-      <div className="relative overflow-hidden rounded-2xl border border-border shadow-elevated mb-7">
-        <FoodImage
-          src={cover.url}
-          alt={restaurant.name}
-          fallbackColor={cover.fallbackColor}
-          className="h-52 sm:h-64 w-full"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-forest-900/90 via-forest-900/45 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 text-white flex flex-wrap items-end justify-between gap-4">
+      {/* Large Cover + Deep Cocoa Information Section */}
+      <div className="overflow-hidden rounded-3xl border-2 border-caramel/45 shadow-elevated mb-7 bg-cocoa">
+        <div className="relative h-56 sm:h-72 w-full">
+          <FoodImage
+            src={cover.url}
+            alt={restaurant.name}
+            fallbackColor={cover.fallbackColor}
+            eager
+            className="h-full w-full"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-cocoa via-cocoa/30 to-transparent" />
+          <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
+            <span className="rounded-md bg-caramel px-3 py-1 text-xs font-bold text-cream border border-gold/30 shadow-sm">
+              {restaurant.cuisine}
+            </span>
+            <span
+              className={`rounded-md px-3 py-1 text-xs font-bold text-cream shadow-sm ${
+                restaurant.is_open ? "bg-olive" : "bg-[#7D241C]"
+              }`}
+            >
+              {restaurant.is_open ? "Open now" : "Closed"}
+            </span>
+            {restaurant.potential_injection_sanitized && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-espresso/90 px-2.5 py-1 text-[11px] font-semibold text-gold border border-gold/30">
+                <ShieldCheck className="h-3.5 w-3.5" /> Untrusted text sanitized
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="texture-cocoa px-6 sm:px-8 pb-6 pt-2 text-cream flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="rounded-full bg-white/15 backdrop-blur px-2.5 py-0.5 text-[11px] font-medium">
-                {restaurant.cuisine}
-              </span>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                  restaurant.is_open ? "bg-emerald-600" : "bg-red-600"
-                }`}
-              >
-                {restaurant.is_open ? "Open now" : "Closed"}
-              </span>
-              {restaurant.potential_injection_sanitized && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-2.5 py-0.5 text-[11px]">
-                  <ShieldCheck className="h-3 w-3 text-[#F8B690]" /> Untrusted text sanitized
-                </span>
-              )}
-            </div>
-            <h1 className="font-heading text-2xl sm:text-4xl font-bold tracking-tight">
+            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
               {restaurant.name}
             </h1>
-            <p className="mt-1.5 text-xs sm:text-sm text-sage-100/90">{restaurant.description}</p>
+            <p className="mt-1.5 text-sm text-sand/90">{restaurant.description}</p>
           </div>
 
-          <div className="flex items-center gap-3 text-xs font-medium">
-            <span className="inline-flex items-center gap-1 rounded-xl bg-white text-charcoal px-3 py-1.5 font-bold shadow-sm tabular-nums">
-              <Star className="h-3.5 w-3.5 fill-tangerine-500 text-tangerine-500" />
+          <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1 rounded-lg bg-gold text-espresso px-3 py-1.5 font-bold shadow-sm tabular-nums">
+              <Star className="h-3.5 w-3.5 fill-cocoa text-cocoa" />
               {restaurant.rating}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-xl bg-black/35 backdrop-blur px-3 py-1.5">
-              <MapPin className="h-3.5 w-3.5" /> {restaurant.city}
+            <span className="inline-flex items-center gap-1 rounded-lg bg-caramel/90 px-3 py-1.5 text-cream">
+              <MapPin className="h-3.5 w-3.5 text-gold" /> {restaurant.city}
             </span>
-            <span className="hidden sm:inline-flex items-center gap-1 rounded-xl bg-black/35 backdrop-blur px-3 py-1.5">
-              <Clock className="h-3.5 w-3.5" /> {restaurant.open_hours}
+            <span className="hidden sm:inline-flex items-center gap-1 rounded-lg bg-olive/90 px-3 py-1.5 text-cream">
+              <Clock className="h-3.5 w-3.5 text-sand" /> {restaurant.open_hours}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Menu Controls */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      {/* Olive Menu Controls Bar */}
+      <div className="mb-6 rounded-2xl texture-olive p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-surface">
         <div className="relative flex-1 min-w-[220px] max-w-md">
-          <Search className="h-4 w-4 text-charcoal-500/70 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-caramel absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             placeholder="Search dishes on this menu..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full h-10 rounded-xl border border-border bg-white pl-10 pr-4 text-sm text-charcoal focus:border-forest-800 focus:outline-none focus:ring-2 focus:ring-forest-100"
+            className="w-full h-10 rounded-xl border border-caramel/35 bg-cream pl-10 pr-4 text-sm text-espresso placeholder:text-espresso-500/75 focus:border-cocoa focus:outline-none focus:ring-2 focus:ring-gold/40"
           />
         </div>
-        <label className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2 text-xs font-medium text-charcoal shadow-surface cursor-pointer">
+        <label className="inline-flex items-center gap-2 rounded-xl border border-gold/40 bg-cocoa px-4 py-2 text-xs font-semibold text-cream shadow-sm cursor-pointer">
           <input
             type="checkbox"
             checked={dietaryOnly}
             onChange={(e) => setDietaryOnly(e.target.checked)}
-            className="accent-forest-800"
+            className="accent-gold"
           />
-          <ShieldCheck className="h-3.5 w-3.5 text-forest-700" />
+          <ShieldCheck className="h-3.5 w-3.5 text-gold" />
           Safe for my profile only
         </label>
       </div>

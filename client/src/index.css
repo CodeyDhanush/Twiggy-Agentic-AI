@@ -3,17 +3,16 @@
 @tailwind utilities;
 
 :root {
-  --bg-ivory: #faf8f3;
-  --color-forest: #183d32;
-  --color-forest-hover: #1d463a;
-  --color-charcoal: #242722;
-  --color-muted: #636860;
-  --color-tangerine: #f47732;
-  --color-tangerine-hover: #df621f;
-  --color-sage: #e8efe7;
-  --color-peach: #fbe8da;
-  --color-surface: #ffffff;
-  --color-border: #e5e2d9;
+  --color-cocoa: #622b14;
+  --color-caramel: #995f2f;
+  --color-olive: #978f66;
+  --color-sand: #e4d6a9;
+  --color-cream: #f3e8d2;
+  --color-terracotta: #c76b35;
+  --color-espresso: #3d241b;
+  --color-gold: #d5a84f;
+  --color-peach: #ebc6a5;
+  --color-border: #c7b285;
 }
 
 @layer base {
@@ -22,8 +21,8 @@
   }
   body {
     font-family: "Inter", system-ui, -apple-system, sans-serif;
-    background-color: var(--bg-ivory);
-    color: var(--color-charcoal);
+    background-color: var(--color-sand);
+    color: var(--color-espresso);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -35,18 +34,62 @@
   }
 }
 
+/* Subtle luxury architectural grain for rich colored sections */
+.texture-cocoa {
+  background-color: #622b14;
+  background-image:
+    radial-gradient(rgba(213, 168, 79, 0.11) 1px, transparent 1px),
+    radial-gradient(rgba(153, 95, 47, 0.35) 0%, transparent 65%);
+  background-size: 22px 22px, 100% 100%;
+}
+
+.texture-espresso {
+  background-color: #3d241b;
+  background-image: radial-gradient(rgba(228, 214, 169, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.texture-olive {
+  background-color: #978f66;
+  background-image: radial-gradient(rgba(243, 232, 210, 0.14) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.texture-caramel {
+  background-color: #995f2f;
+  background-image: radial-gradient(rgba(243, 232, 210, 0.1) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.texture-sand {
+  background-color: #e4d6a9;
+  background-image: radial-gradient(rgba(98, 43, 20, 0.045) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
 .scrollbar-thin::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background-color: #d4d1c7;
+  background-color: rgba(153, 95, 47, 0.45);
   border-radius: 9999px;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background-color: #b4b0a4;
+  background-color: rgba(98, 43, 20, 0.65);
 }
 .scrollbar-thin::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+.scrollbar-dark::-webkit-scrollbar {
+  width: 6px;
+}
+.scrollbar-dark::-webkit-scrollbar-thumb {
+  background-color: rgba(228, 214, 169, 0.28);
+  border-radius: 9999px;
+}
+.scrollbar-dark::-webkit-scrollbar-track {
   background-color: transparent;
 }
 

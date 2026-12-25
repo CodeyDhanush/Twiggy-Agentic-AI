@@ -60,87 +60,87 @@ export const GroupOrderPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-ivory">
-      <header className="border-b border-border bg-white px-5 h-16 flex items-center justify-between">
+    <div className="min-h-screen texture-sand">
+      <header className="border-b border-border bg-cream/95 px-5 h-16 flex items-center justify-between">
         <Link to="/">
           <BrandLogo showTagline size="sm" />
         </Link>
-        <Link to="/app" className="text-xs font-medium text-forest-800 hover:underline">
+        <Link to="/app" className="text-xs font-bold text-cocoa hover:text-terracotta">
           Open Genie →
         </Link>
       </header>
 
       <div className="mx-auto max-w-2xl px-4 py-10">
-        <div className="rounded-2xl border border-border bg-white p-6 sm:p-8 shadow-surface space-y-6">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sage-100 text-forest-800">
+        <div className="overflow-hidden rounded-3xl border-2 border-caramel/40 bg-cream shadow-elevated">
+          <div className="texture-cocoa px-6 py-6 text-cream flex items-center gap-3.5">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-terracotta text-gold">
               <Users className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="font-heading text-xl font-bold text-charcoal">
-                {group?.title ?? "Group Order"}
-              </h1>
-              <p className="text-xs text-charcoal-500">
-                Share code: <code className="font-mono font-semibold">{shareCode}</code>
+              <h1 className="font-display text-2xl font-bold">{group?.title ?? "Group Order"}</h1>
+              <p className="text-xs text-sand/85">
+                Share code: <code className="font-mono font-bold text-gold">{shareCode}</code>
                 {group ? ` · Host: ${group.host_name}` : ""}
               </p>
             </div>
           </div>
 
-          {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={addItem} className="grid sm:grid-cols-4 gap-2.5">
-            <input
-              required
-              placeholder="Your name"
-              value={memberName}
-              onChange={(e) => setMemberName(e.target.value)}
-              className="h-10 rounded-[10px] border border-border bg-ivory px-3 text-xs sm:col-span-2 focus:border-forest-800 focus:bg-white focus:outline-none"
-            />
-            <input
-              required
-              placeholder="Dish ID (D0001)"
-              value={dishId}
-              onChange={(e) => setDishId(e.target.value)}
-              className="h-10 rounded-[10px] border border-border bg-ivory px-3 text-xs font-mono focus:border-forest-800 focus:bg-white focus:outline-none"
-            />
-            <div className="flex gap-1.5">
-              <input
-                type="number"
-                min={1}
-                max={20}
-                value={qty}
-                onChange={(e) => setQty(Number(e.target.value))}
-                className="h-10 w-14 rounded-[10px] border border-border bg-ivory px-2 text-xs focus:border-forest-800 focus:bg-white focus:outline-none"
-              />
-              <Button type="submit" variant="primary" className="flex-1 px-0">
-                <Plus className="h-4 w-4" />
-              </Button>
-            </div>
-          </form>
-
-          <div className="divide-y divide-border border-t border-border">
-            {(group?.items ?? []).map((i) => (
-              <div key={i.id} className="flex justify-between py-3 text-xs">
-                <span>
-                  <strong className="text-charcoal">{i.member_name}</strong>: {i.quantity}×{" "}
-                  {i.dish_name} <span className="font-mono text-charcoal-500">({i.dish_id})</span>
-                </span>
-                <span className="font-semibold text-forest-800 tabular-nums">₹{i.line_total}</span>
+          <div className="p-6 sm:p-8 space-y-6">
+            {error && (
+              <div className="rounded-xl border border-[#8E2A1E]/40 bg-[#F4DFD8] px-3.5 py-2.5 text-xs font-semibold text-[#7D241C]">
+                {error}
               </div>
-            ))}
-          </div>
+            )}
 
-          {group && (
-            <div className="border-t border-border pt-4 flex justify-between text-sm font-bold text-charcoal tabular-nums">
-              <span>Group subtotal</span>
-              <span>₹{group.subtotal}</span>
+            <form onSubmit={addItem} className="grid sm:grid-cols-4 gap-2.5">
+              <input
+                required
+                placeholder="Your name"
+                value={memberName}
+                onChange={(e) => setMemberName(e.target.value)}
+                className="h-10 rounded-[10px] border border-border bg-sand-light px-3 text-xs text-espresso sm:col-span-2 focus:border-caramel focus:bg-cream focus:outline-none"
+              />
+              <input
+                required
+                placeholder="Dish ID (D0001)"
+                value={dishId}
+                onChange={(e) => setDishId(e.target.value)}
+                className="h-10 rounded-[10px] border border-border bg-sand-light px-3 text-xs font-mono text-espresso focus:border-caramel focus:bg-cream focus:outline-none"
+              />
+              <div className="flex gap-1.5">
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={qty}
+                  onChange={(e) => setQty(Number(e.target.value))}
+                  className="h-10 w-14 rounded-[10px] border border-border bg-sand-light px-2 text-xs text-espresso focus:border-caramel focus:bg-cream focus:outline-none"
+                />
+                <Button type="submit" variant="primary" className="flex-1 px-0">
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </form>
+
+            <div className="divide-y divide-caramel/25 border-t border-caramel/25">
+              {(group?.items ?? []).map((i) => (
+                <div key={i.id} className="flex justify-between py-3 text-xs">
+                  <span className="text-espresso">
+                    <strong className="text-cocoa">{i.member_name}</strong>: {i.quantity}×{" "}
+                    {i.dish_name} <span className="font-mono text-caramel">({i.dish_id})</span>
+                  </span>
+                  <span className="font-bold text-cocoa tabular-nums">₹{i.line_total}</span>
+                </div>
+              ))}
             </div>
-          )}
+
+            {group && (
+              <div className="rounded-xl bg-cocoa text-cream px-4 py-3 flex justify-between text-sm font-bold tabular-nums">
+                <span>Group subtotal</span>
+                <span className="text-gold">₹{group.subtotal}</span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

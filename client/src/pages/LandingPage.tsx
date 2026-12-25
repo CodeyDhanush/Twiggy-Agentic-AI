@@ -7,17 +7,17 @@ import { Button, FoodImage } from "../components/ui/Primitives";
 import { FOOD_PHOTOS } from "../lib/foodMedia";
 
 const CUISINE_SHOWCASE = [
-  { name: "Biryani", meta: "Slow-cooked regional bowls", photo: FOOD_PHOTOS.biryani },
-  { name: "South Indian", meta: "Dosas, idlis & filter comfort", photo: FOOD_PHOTOS.southIndian },
-  { name: "North Indian", meta: "Rich curries & tandoor breads", photo: FOOD_PHOTOS.northIndian },
-  { name: "Healthy", meta: "Seasonal grain & salad bowls", photo: FOOD_PHOTOS.healthy },
+  { name: "Biryani", meta: "Slow-cooked regional bowls", photo: FOOD_PHOTOS.biryani, accent: "bg-cocoa text-cream" },
+  { name: "South Indian", meta: "Dosas, idlis & filter comfort", photo: FOOD_PHOTOS.dosa, accent: "bg-caramel text-cream" },
+  { name: "North Indian", meta: "Rich curries & tandoor breads", photo: FOOD_PHOTOS.northIndian, accent: "bg-olive text-cream" },
+  { name: "Street Food", meta: "Mumbai pav bhaji & chaat", photo: FOOD_PHOTOS.streetFood, accent: "bg-terracotta text-cream" },
 ];
 
 export const LandingPage: React.FC = () => {
   return (
-    <div className="min-h-screen bg-ivory text-charcoal">
-      {/* Navigation */}
-      <header className="sticky top-0 z-30 border-b border-border bg-white/85 backdrop-blur-md">
+    <div className="min-h-screen bg-sand text-espresso">
+      {/* Navigation: Warm Cream */}
+      <header className="sticky top-0 z-30 border-b border-border bg-cream/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
           <BrandLogo showTagline />
           <div className="flex items-center gap-2.5">
@@ -27,7 +27,7 @@ export const LandingPage: React.FC = () => {
               </Button>
             </Link>
             <Link to="/register">
-              <Button variant="forest" size="sm">
+              <Button variant="cocoa" size="sm">
                 Get started
               </Button>
             </Link>
@@ -35,125 +35,137 @@ export const LandingPage: React.FC = () => {
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="mx-auto max-w-6xl px-5 sm:px-8 pt-12 pb-16 lg:pt-20 lg:pb-24">
-        <div className="grid gap-12 lg:grid-cols-[1.05fr_1fr] lg:items-center">
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <div className="inline-flex items-center gap-2 rounded-full bg-sage-100 border border-sage-200 px-3 py-1 text-xs font-medium text-forest-800">
-              <Sparkles className="h-3.5 w-3.5 text-tangerine-500" />
-              Powered by Gemini &amp; Model Context Protocol
-            </div>
-
-            <h1 className="mt-6 font-heading text-4xl sm:text-5xl lg:text-[56px] font-bold tracking-tight text-charcoal leading-[1.08]">
-              Good food starts with a good{" "}
-              <span className="text-forest-800">conversation.</span>
-            </h1>
-
-            <p className="mt-5 text-base text-charcoal-500 leading-relaxed max-w-lg">
-              Tell Twiggy Genie what you&apos;re craving across six Indian cities. It checks your
-              diet and allergens at the server, previews exact pricing, and tracks your meal live.
-            </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link to="/login">
-                <Button variant="primary" size="lg">
-                  Open Twiggy Genie
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link to="/register">
-                <Button variant="secondary" size="lg">
-                  Create food profile
-                </Button>
-              </Link>
-            </div>
-
-            <div className="mt-9 pt-6 border-t border-border grid grid-cols-3 gap-6 max-w-md">
-              <div>
-                <p className="font-heading text-xl font-bold text-forest-800 tabular-nums">120</p>
-                <p className="text-xs text-charcoal-500 mt-0.5">Verified kitchens</p>
+      {/* Hero Section: Rich Deep Cocoa */}
+      <section className="texture-cocoa text-cream border-b-4 border-gold/60">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8 pt-12 pb-16 lg:pt-20 lg:pb-24">
+          <div className="grid gap-12 lg:grid-cols-[1.05fr_1fr] lg:items-center">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="inline-flex items-center gap-2 rounded-full bg-caramel/90 border border-gold/40 px-3.5 py-1 text-xs font-semibold text-cream">
+                <Sparkles className="h-3.5 w-3.5 text-gold" />
+                Powered by Gemini &amp; Model Context Protocol
               </div>
-              <div>
-                <p className="font-heading text-xl font-bold text-forest-800 tabular-nums">3,000</p>
-                <p className="text-xs text-charcoal-500 mt-0.5">Indexed dishes</p>
-              </div>
-              <div>
-                <p className="font-heading text-xl font-bold text-forest-800">8 tools</p>
-                <p className="text-xs text-charcoal-500 mt-0.5">Remote MCP</p>
-              </div>
-            </div>
-          </motion.div>
 
-          {/* Editorial Photo Collage */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="grid grid-cols-12 gap-3"
-          >
-            <div className="col-span-8 row-span-2 relative rounded-2xl overflow-hidden border border-border shadow-elevated aspect-[4/4.3]">
-              <FoodImage
-                src={FOOD_PHOTOS.heroSpread}
-                alt="Curated Indian meal spread"
-                eager
-                className="h-full w-full"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-forest-900/75 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 text-white">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur px-2.5 py-0.5 text-[10px] font-medium mb-2">
-                  <ShieldCheck className="h-3 w-3 text-[#F8B690]" />
-                  Allergen &amp; diet verified
-                </div>
-                <p className="font-heading text-base font-semibold">
-                  Filtered automatically around your profile
-                </p>
+              <h1 className="mt-6 font-display text-4xl sm:text-5xl lg:text-[58px] font-bold tracking-tight text-cream leading-[1.06]">
+                Good food starts with a{" "}
+                <span className="italic text-gold">rich conversation.</span>
+              </h1>
+
+              <p className="mt-5 text-base text-sand/90 leading-relaxed max-w-lg">
+                Tell Twiggy Genie what you&apos;re craving across six Indian cities. It checks your
+                diet and allergens on the server, previews exact pricing, and tracks your meal live.
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link to="/login">
+                  <Button variant="primary" size="lg">
+                    Open Twiggy Genie
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+                <Link to="/register">
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    className="bg-sand text-cocoa border-gold/40 hover:bg-cream"
+                  >
+                    Create food profile
+                  </Button>
+                </Link>
               </div>
-            </div>
-            <div className="col-span-4 rounded-2xl overflow-hidden border border-border shadow-surface aspect-square">
-              <FoodImage src={FOOD_PHOTOS.dosa} alt="Masala dosa" eager className="h-full w-full" />
-            </div>
-            <div className="col-span-4 rounded-2xl overflow-hidden border border-border shadow-surface aspect-square">
-              <FoodImage src={FOOD_PHOTOS.paneer} alt="Paneer curry" eager className="h-full w-full" />
-            </div>
-            <div className="col-span-12 rounded-2xl bg-white border border-border p-4 shadow-surface flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sage-100 text-forest-800">
-                  <Clock className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-charcoal truncate">
-                    “Find spicy veg under ₹300, no peanuts”
-                  </p>
-                  <p className="text-[11px] text-charcoal-500 mt-0.5">
-                    3 safe options · ~24 min arrival · confirmed before ordering
+            </motion.div>
+
+            {/* Editorial Photo Collage framed in Warm Sand / Caramel */}
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              className="grid grid-cols-12 gap-3"
+            >
+              <div className="col-span-8 row-span-2 relative rounded-2xl overflow-hidden border-2 border-gold/40 shadow-modal aspect-[4/4.3]">
+                <FoodImage
+                  src={FOOD_PHOTOS.heroSpread}
+                  alt="Curated Indian meal spread"
+                  eager
+                  className="h-full w-full"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-espresso/90 via-cocoa/20 to-transparent" />
+                <div className="absolute bottom-4 left-4 right-4 text-cream">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-olive/95 px-2.5 py-0.5 text-[10px] font-semibold mb-2">
+                    <ShieldCheck className="h-3 w-3 text-gold" />
+                    Allergen &amp; diet verified
+                  </div>
+                  <p className="font-display text-lg font-semibold leading-snug">
+                    Curated around your taste &amp; safety profile
                   </p>
                 </div>
               </div>
-              <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-forest-800 px-2.5 py-1 text-[10px] font-semibold text-white">
-                <Star className="h-3 w-3 fill-tangerine-500 text-tangerine-500" /> 4.7
-              </span>
-            </div>
-          </motion.div>
+              <div className="col-span-4 rounded-2xl overflow-hidden border-2 border-caramel/60 shadow-elevated aspect-square">
+                <FoodImage src={FOOD_PHOTOS.dosa} alt="Masala dosa" eager className="h-full w-full" />
+              </div>
+              <div className="col-span-4 rounded-2xl overflow-hidden border-2 border-olive/80 shadow-elevated aspect-square">
+                <FoodImage src={FOOD_PHOTOS.paneer} alt="Paneer curry" eager className="h-full w-full" />
+              </div>
+              <div className="col-span-12 rounded-2xl bg-sand border border-gold/50 p-4 shadow-elevated flex items-center justify-between gap-4 text-espresso">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cocoa text-gold">
+                    <Clock className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-cocoa truncate">
+                      “Find spicy veg under ₹300, no peanuts”
+                    </p>
+                    <p className="text-[11px] text-espresso-600 mt-0.5">
+                      3 safe options · ~24 min arrival · confirmed before ordering
+                    </p>
+                  </div>
+                </div>
+                <span className="shrink-0 inline-flex items-center gap-1 rounded-md bg-gold px-2.5 py-1 text-[11px] font-bold text-espresso">
+                  <Star className="h-3 w-3 fill-cocoa text-cocoa" /> 4.7
+                </span>
+              </div>
+            </motion.div>
+          </div>
         </div>
       </section>
 
-      {/* Curated Cuisines */}
-      <section className="border-t border-border bg-white py-16">
+      {/* Caramel Brand Strip */}
+      <section className="texture-caramel border-b border-cocoa/30 py-8 text-cream">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8 grid grid-cols-3 gap-6 text-center">
+          <div>
+            <p className="font-display text-3xl sm:text-4xl font-bold text-gold tabular-nums">120</p>
+            <p className="text-xs sm:text-sm font-medium text-cream/90 mt-1">Verified Indian kitchens</p>
+          </div>
+          <div className="border-x border-cream/20">
+            <p className="font-display text-3xl sm:text-4xl font-bold text-gold tabular-nums">3,000</p>
+            <p className="text-xs sm:text-sm font-medium text-cream/90 mt-1">Indexed dishes &amp; tags</p>
+          </div>
+          <div>
+            <p className="font-display text-3xl sm:text-4xl font-bold text-gold">8 tools</p>
+            <p className="text-xs sm:text-sm font-medium text-cream/90 mt-1">Streamable HTTP MCP</p>
+          </div>
+        </div>
+      </section>
+
+      {/* Warm Sand Cuisine Showcase */}
+      <section className="texture-sand py-16 lg:py-20">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-9">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-forest-700">
-                Explore kitchens
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-caramel">
+                Regional collections
               </p>
-              <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-bold text-charcoal">
-                Discover your next favourite meal
+              <h2 className="mt-1.5 font-display text-3xl sm:text-4xl font-bold text-cocoa">
+                Discover flavours worth craving
               </h2>
             </div>
-            <Link to="/login" className="text-sm font-medium text-forest-800 hover:text-tangerine-500 transition">
+            <Link
+              to="/login"
+              className="rounded-lg bg-cocoa px-4 py-2 text-xs font-semibold text-cream hover:bg-terracotta transition shadow-surface"
+            >
               Browse all cuisines →
             </Link>
           </div>
@@ -161,55 +173,91 @@ export const LandingPage: React.FC = () => {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
             {CUISINE_SHOWCASE.map((item) => (
               <Link key={item.name} to="/login" className="group block">
-                <div className="aspect-[4/3] overflow-hidden rounded-2xl border border-border">
-                  <FoodImage
-                    src={item.photo}
-                    alt={item.name}
-                    className="h-full w-full transition-transform duration-500 group-hover:scale-105"
-                  />
+                <div className="overflow-hidden rounded-2xl border border-caramel/40 bg-cream shadow-surface group-hover:shadow-elevated transition-all duration-300">
+                  <div className="aspect-[4/3] overflow-hidden">
+                    <FoodImage
+                      src={item.photo}
+                      alt={item.name}
+                      className="h-full w-full transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className={`px-4 py-3.5 ${item.accent}`}>
+                    <h3 className="font-display text-base font-semibold">{item.name}</h3>
+                    <p className="text-[11px] opacity-90 mt-0.5">{item.meta}</p>
+                  </div>
                 </div>
-                <h3 className="mt-3 font-heading text-sm font-semibold text-charcoal group-hover:text-forest-800">
-                  {item.name}
-                </h3>
-                <p className="text-xs text-charcoal-500">{item.meta}</p>
               </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Trust Pillars */}
-      <section className="border-t border-border bg-sage-100/60 py-16">
+      {/* Olive Taupe Trust Pillars */}
+      <section className="texture-olive border-t border-olive-800/40 py-16 lg:py-20">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div className="text-center max-w-xl mx-auto mb-10 text-cream">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-sand">
+              Built for safety &amp; trust
+            </p>
+            <h2 className="mt-1.5 font-display text-3xl font-bold">
+              Crafted like a dining room, guarded like a bank
+            </h2>
+          </div>
+
           <div className="grid gap-6 md:grid-cols-3">
             {[
               {
                 title: "Server-enforced guardrails",
                 body: "Vegetarian, Jain, eggetarian, and allergen rules run through a centralized backend policy engine. Missing allergen metadata fails closed.",
+                cls: "bg-cocoa text-cream border-gold/35",
+                iconCls: "text-gold",
+                bodyCls: "text-sand/85",
               },
               {
                 title: "Cryptographic confirmations",
                 body: "Every order requires a single-use confirmation ID tied to your exact cart version and total. Orders above ₹2,000 require second explicit approval.",
+                cls: "bg-cream text-espresso border-caramel/40",
+                iconCls: "text-terracotta",
+                bodyCls: "text-espresso-600",
               },
               {
                 title: "Open MCP architecture",
                 body: "Genie and external assistants like Claude Desktop, Cursor, and MCP Inspector connect to the exact same eight Streamable HTTP tools.",
+                cls: "bg-caramel text-cream border-cream/25",
+                iconCls: "text-gold",
+                bodyCls: "text-cream/90",
               },
             ].map((p) => (
-              <div key={p.title} className="rounded-2xl border border-border bg-white p-6 shadow-surface">
-                <CheckCircle2 className="h-5 w-5 text-forest-700 mb-3" />
-                <h3 className="font-heading text-base font-semibold text-charcoal">{p.title}</h3>
-                <p className="mt-2 text-sm text-charcoal-500 leading-relaxed">{p.body}</p>
+              <div key={p.title} className={`rounded-2xl border p-6 shadow-elevated ${p.cls}`}>
+                <CheckCircle2 className={`h-6 w-6 mb-3 ${p.iconCls}`} />
+                <h3 className="font-display text-lg font-bold">{p.title}</h3>
+                <p className={`mt-2 text-sm leading-relaxed ${p.bodyCls}`}>{p.body}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-border bg-white py-8">
+      {/* Terracotta CTA Strip */}
+      <section className="bg-terracotta text-cream py-10 border-t border-cream/20">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 flex flex-wrap items-center justify-between gap-4">
-          <BrandLogo size="sm" />
-          <p className="text-xs text-charcoal-500">
+          <div>
+            <h3 className="font-display text-2xl font-bold">Ready for dinner?</h3>
+            <p className="text-sm text-cream/90">Start a conversation with Genie or explore 120 kitchens.</p>
+          </div>
+          <Link to="/register">
+            <Button variant="cocoa" size="lg">
+              Create your profile <ArrowRight className="h-4 w-4 text-gold" />
+            </Button>
+          </Link>
+        </div>
+      </section>
+
+      {/* Espresso Footer */}
+      <footer className="texture-espresso border-t border-caramel/40 py-8 text-sand">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8 flex flex-wrap items-center justify-between gap-4">
+          <BrandLogo tone="light" size="sm" />
+          <p className="text-xs text-sand/80">
             India AI Open Round 2 · Demo catalog (no real payments or deliveries)
           </p>
         </div>

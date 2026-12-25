@@ -13,9 +13,10 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
+import { getDishPhoto } from "../lib/foodMedia";
 import type { OrderPreview } from "../types";
 import { DietBadge } from "./DietBadge";
-import { Button, EmptyState, Modal } from "./ui/Primitives";
+import { Button, EmptyState, FoodImage, Modal } from "./ui/Primitives";
 
 const FREE_DELIVERY_GOAL = 500;
 
@@ -103,13 +104,13 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
 
   if (!cart || cart.items.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center">
+      <div className="flex h-full items-center justify-center bg-sand">
         <EmptyState
           icon={<ShoppingBag className="h-5 w-5" />}
-          title="Your cart is empty"
+          title="Your bag is empty"
           description="Ask Genie for recommendations or browse a kitchen menu to start building your meal."
           action={
-            <Button variant="secondary" size="sm" onClick={() => navigate("/discover")}>
+            <Button variant="caramel" size="sm" onClick={() => navigate("/discover")}>
               Explore kitchens
             </Button>
           }
@@ -123,17 +124,20 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
 
   return (
     <>
-      <div className="flex h-full flex-col">
-        <div className="border-b border-border px-5 py-4 flex items-center justify-between gap-2">
+      <div className="flex h-full flex-col bg-sand">
+        {/* Cocoa heading bar */}
+        <div className="border-b border-caramel/35 px-5 py-4 flex items-center justify-between gap-2 bg-sand-deep/55">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="font-heading text-sm font-bold text-charcoal">Live cart</h3>
-              <span className="rounded-full bg-sage-100 px-2 py-0.5 text-[10px] font-semibold text-forest-800 tabular-nums">
+              <h3 className="font-display text-base font-bold text-cocoa">Live cart</h3>
+              <span className="rounded-md bg-cocoa px-2 py-0.5 text-[10px] font-bold text-gold tabular-nums">
                 {cart.item_count} {cart.item_count === 1 ? "item" : "items"}
               </span>
             </div>
             {cart.restaurant && (
-              <p className="text-xs text-charcoal-500 truncate mt-0.5">{cart.restaurant.name}</p>
+              <p className="text-xs font-medium text-espresso-700 truncate mt-0.5">
+                {cart.restaurant.name}
+              </p>
             )}
           </div>
           <button
@@ -141,81 +145,92 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
             onClick={() => void clearAll()}
             disabled={busyId === "__clear__"}
             aria-label="Clear cart"
-            className="rounded-lg p-1.5 text-charcoal-500 hover:bg-red-50 hover:text-red-600 transition"
+            className="rounded-lg p-1.5 text-cocoa hover:bg-[#7D241C]/15 hover:text-[#7D241C] transition"
           >
             <Trash2 className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="px-5 py-2.5 bg-sage-50 border-b border-border">
-          <p className="text-[11px] font-medium text-forest-800">
+        {/* Olive free-delivery strip */}
+        <div className="px-5 py-2.5 bg-olive text-cream border-b border-olive-800/40">
+          <p className="text-[11px] font-semibold">
             {remainingForFree === 0
               ? "Free delivery unlocked"
               : `Add ₹${remainingForFree} more for free delivery`}
           </p>
-          <div className="mt-1.5 h-1 w-full rounded-full bg-forest-100 overflow-hidden">
+          <div className="mt-1.5 h-1.5 w-full rounded-full bg-espresso/25 overflow-hidden">
             <motion.div
               initial={false}
               animate={{ width: `${freePct}%` }}
               transition={{ duration: 0.35 }}
-              className="h-full rounded-full bg-forest-800"
+              className="h-full rounded-full bg-gold"
             />
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto scrollbar-thin px-5 py-3 divide-y divide-border/70">
+        {/* Items */}
+        <div className="flex-1 overflow-y-auto scrollbar-thin px-4 py-3 divide-y divide-caramel/25">
           {error && (
-            <div className="mb-3 rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
+            <div className="mb-3 rounded-xl border border-[#8E2A1E]/40 bg-[#F4DFD8] p-2.5 text-xs font-medium text-[#7D241C]">
               {error}
             </div>
           )}
 
           <AnimatePresence initial={false}>
-            {cart.items.map((item) => (
-              <motion.div
-                key={item.dish_id}
-                layout
-                initial={{ opacity: 0, x: 10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -10 }}
-                className="py-3 flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <DietBadge diet={item.veg_type} jain={item.jain_friendly} compact />
-                    <p className="text-[13px] font-medium text-charcoal truncate">{item.name}</p>
+            {cart.items.map((item) => {
+              const photo = getDishPhoto(item.name, cart.restaurant?.cuisine, item.dish_id);
+              return (
+                <motion.div
+                  key={item.dish_id}
+                  layout
+                  initial={{ opacity: 0, x: 10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -10 }}
+                  className="py-3 flex items-center gap-3"
+                >
+                  <FoodImage
+                    src={photo.url}
+                    alt={item.name}
+                    fallbackColor={photo.fallbackColor}
+                    className="h-12 w-12 rounded-lg border border-caramel/30 shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <DietBadge diet={item.veg_type} jain={item.jain_friendly} compact />
+                      <p className="text-[13px] font-semibold text-cocoa truncate">{item.name}</p>
+                    </div>
+                    <p className="mt-0.5 text-xs text-espresso-600 tabular-nums">
+                      ₹{item.unit_price} × {item.quantity} ={" "}
+                      <span className="font-bold text-espresso">₹{item.line_total}</span>
+                    </p>
                   </div>
-                  <p className="mt-0.5 text-xs text-charcoal-500 tabular-nums">
-                    ₹{item.unit_price} × {item.quantity} ={" "}
-                    <span className="font-semibold text-charcoal">₹{item.line_total}</span>
-                  </p>
-                </div>
 
-                <div className="inline-flex items-center rounded-lg border border-border bg-white shrink-0">
-                  <button
-                    type="button"
-                    disabled={busyId === item.dish_id}
-                    onClick={() => void updateQty(item.dish_id, item.quantity - 1)}
-                    aria-label={`Decrease quantity of ${item.name}`}
-                    className="p-1.5 text-charcoal-600 hover:bg-sage-100 rounded-l-lg disabled:opacity-40 transition"
-                  >
-                    <Minus className="h-3 w-3" />
-                  </button>
-                  <span className="min-w-[20px] text-center text-xs font-semibold text-forest-800 tabular-nums">
-                    {item.quantity}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={busyId === item.dish_id}
-                    onClick={() => void updateQty(item.dish_id, item.quantity + 1)}
-                    aria-label={`Increase quantity of ${item.name}`}
-                    className="p-1.5 text-forest-800 hover:bg-sage-100 rounded-r-lg disabled:opacity-40 transition"
-                  >
-                    <Plus className="h-3 w-3" />
-                  </button>
-                </div>
-              </motion.div>
-            ))}
+                  <div className="inline-flex items-center rounded-lg bg-terracotta text-cream shrink-0 shadow-sm">
+                    <button
+                      type="button"
+                      disabled={busyId === item.dish_id}
+                      onClick={() => void updateQty(item.dish_id, item.quantity - 1)}
+                      aria-label={`Decrease quantity of ${item.name}`}
+                      className="p-1.5 hover:bg-terracotta-700 rounded-l-lg disabled:opacity-40 transition"
+                    >
+                      <Minus className="h-3 w-3" />
+                    </button>
+                    <span className="min-w-[20px] text-center text-xs font-bold tabular-nums">
+                      {item.quantity}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={busyId === item.dish_id}
+                      onClick={() => void updateQty(item.dish_id, item.quantity + 1)}
+                      aria-label={`Increase quantity of ${item.name}`}
+                      className="p-1.5 hover:bg-terracotta-700 rounded-r-lg disabled:opacity-40 transition"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </button>
+                  </div>
+                </motion.div>
+              );
+            })}
           </AnimatePresence>
 
           {cart.warnings.length > 0 && (
@@ -223,9 +238,9 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
               {cart.warnings.map((w, idx) => (
                 <div
                   key={idx}
-                  className="flex items-start gap-2 rounded-xl border border-amber-200 bg-peach/60 p-2.5 text-[11px] text-charcoal"
+                  className="flex items-start gap-2 rounded-xl border border-caramel/40 bg-peach p-2.5 text-[11px] font-medium text-espresso"
                 >
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-tangerine-700" />
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-cocoa" />
                   <span>{w}</span>
                 </div>
               ))}
@@ -233,34 +248,35 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
           )}
         </div>
 
-        <div className="border-t border-border bg-ivory p-5 space-y-3">
-          <div className="flex items-center justify-between text-xs text-charcoal-500">
+        {/* Rich Cocoa Footer Summary */}
+        <div className="border-t border-caramel/50 texture-cocoa p-5 space-y-3 text-cream">
+          <div className="flex items-center justify-between text-xs text-sand/90">
             <span className="inline-flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5 text-forest-700" /> Delivery ETA
+              <Clock className="h-3.5 w-3.5 text-gold" /> Delivery ETA
             </span>
-            <span className="font-semibold text-charcoal tabular-nums">
+            <span className="font-semibold text-cream tabular-nums">
               ~{cart.estimated_eta_minutes} mins ({cart.distance_km} km)
             </span>
           </div>
 
-          <div className="space-y-1.5 text-xs text-charcoal-500 tabular-nums">
+          <div className="space-y-1.5 text-xs text-sand/85 tabular-nums">
             <div className="flex justify-between">
               <span>Subtotal</span>
-              <span className="text-charcoal font-medium">₹{cart.subtotal}</span>
+              <span className="text-cream font-medium">₹{cart.subtotal}</span>
             </div>
             <div className="flex justify-between">
               <span>Delivery fee</span>
-              <span className={cart.delivery_fee === 0 ? "text-forest-700 font-semibold" : "text-charcoal font-medium"}>
+              <span className={cart.delivery_fee === 0 ? "text-gold font-bold" : "text-cream font-medium"}>
                 {cart.delivery_fee === 0 ? "Free" : `₹${cart.delivery_fee}`}
               </span>
             </div>
             <div className="flex justify-between">
               <span>Taxes (GST 5%)</span>
-              <span className="text-charcoal font-medium">₹{cart.taxes}</span>
+              <span className="text-cream font-medium">₹{cart.taxes}</span>
             </div>
-            <div className="flex justify-between pt-2 border-t border-border text-sm font-bold text-charcoal">
-              <span>Total</span>
-              <span>₹{cart.total}</span>
+            <div className="flex justify-between pt-2 border-t border-gold/30 text-sm font-bold">
+              <span className="text-cream">Total</span>
+              <span className="text-gold text-base">₹{cart.total}</span>
             </div>
           </div>
 
@@ -276,83 +292,88 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
         </div>
       </div>
 
-      {/* Order Preview Modal (uses real preview_order & place_order!) */}
+      {/* Order Preview Modal (preserves real preview_order & place_order!) */}
       <Modal
         open={previewOpen}
         onClose={() => !placing && setPreviewOpen(false)}
         title="Order preview"
-        subtitle={preview ? `${preview.restaurant.name} · ~${preview.estimated_eta_minutes} mins` : "Validating cart & allergens..."}
+        subtitle={
+          preview
+            ? `${preview.restaurant.name} · ~${preview.estimated_eta_minutes} mins`
+            : "Validating cart & allergens..."
+        }
       >
         {previewLoading ? (
-          <div className="py-8 text-center text-sm text-charcoal-500">
+          <div className="py-8 text-center text-sm text-espresso-600">
             Recalculating server-side total and checking policies...
           </div>
         ) : preview ? (
           <div className="space-y-4">
-            <div className="rounded-xl bg-sage-50 border border-sage-200 px-3.5 py-2.5 text-xs text-forest-800">
-              Delivering to <span className="font-semibold">{preview.delivery_address}</span>
+            <div className="rounded-xl bg-olive text-cream px-3.5 py-2.5 text-xs">
+              Delivering to <span className="font-bold">{preview.delivery_address}</span>
             </div>
 
-            <div className="divide-y divide-border text-sm">
+            <div className="divide-y divide-caramel/25 text-sm">
               {preview.items.map((item) => (
                 <div key={item.dish_id} className="flex justify-between py-2">
-                  <span>
-                    <strong className="text-forest-800 mr-1.5">{item.quantity}×</strong>
+                  <span className="text-espresso">
+                    <strong className="text-cocoa mr-1.5">{item.quantity}×</strong>
                     {item.name}
                   </span>
-                  <span className="font-semibold tabular-nums">₹{item.line_total}</span>
+                  <span className="font-bold text-cocoa tabular-nums">₹{item.line_total}</span>
                 </div>
               ))}
             </div>
 
-            <div className="rounded-xl bg-ivory border border-border p-4 space-y-1.5 text-xs text-charcoal-500 tabular-nums">
-              <div className="flex justify-between">
+            <div className="rounded-xl bg-cocoa text-cream p-4 space-y-1.5 text-xs tabular-nums">
+              <div className="flex justify-between text-sand/85">
                 <span>Item total</span>
-                <span className="text-charcoal">₹{preview.subtotal}</span>
+                <span className="text-cream">₹{preview.subtotal}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between text-sand/85">
                 <span>Delivery fee</span>
-                <span className={preview.delivery_fee === 0 ? "text-forest-700 font-semibold" : "text-charcoal"}>
+                <span className={preview.delivery_fee === 0 ? "text-gold font-bold" : "text-cream"}>
                   {preview.delivery_fee === 0 ? "Free" : `₹${preview.delivery_fee}`}
                 </span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between text-sand/85">
                 <span>GST (5%)</span>
-                <span className="text-charcoal">₹{preview.taxes}</span>
+                <span className="text-cream">₹{preview.taxes}</span>
               </div>
-              <div className="flex justify-between pt-2 border-t border-border text-base font-bold text-charcoal">
+              <div className="flex justify-between pt-2 border-t border-gold/30 text-base font-bold">
                 <span>Payable amount</span>
-                <span>₹{preview.total}</span>
+                <span className="text-gold">₹{preview.total}</span>
               </div>
             </div>
 
             {preview.high_value_confirmation_required && (
-              <div className="rounded-xl border border-tangerine-200 bg-peach/70 p-3.5 space-y-2">
-                <p className="flex items-center gap-2 text-xs font-semibold text-charcoal">
-                  <AlertTriangle className="h-4 w-4 text-tangerine-600" />
+              <div className="rounded-xl border border-terracotta/50 bg-peach p-3.5 space-y-2">
+                <p className="flex items-center gap-2 text-xs font-bold text-cocoa">
+                  <AlertTriangle className="h-4 w-4 text-terracotta" />
                   Order exceeds ₹{preview.high_value_threshold}. Explicit confirmation required.
                 </p>
-                <label className="flex items-start gap-2 text-xs text-charcoal cursor-pointer">
+                <label className="flex items-start gap-2 text-xs text-espresso cursor-pointer">
                   <input
                     type="checkbox"
                     checked={highValueAck}
                     onChange={(e) => setHighValueAck(e.target.checked)}
-                    className="mt-0.5 accent-forest-800"
+                    className="mt-0.5 accent-cocoa"
                   />
                   <span>I confirm placing this high-value order totaling ₹{preview.total}.</span>
                 </label>
               </div>
             )}
 
-            <div className="flex items-center gap-1.5 text-[11px] text-charcoal-500">
-              <Lock className="h-3.5 w-3.5 text-forest-700 shrink-0" />
+            <div className="flex items-center gap-1.5 text-[11px] text-espresso-600">
+              <Lock className="h-3.5 w-3.5 text-cocoa shrink-0" />
               <span className="truncate">
-                Verified single-use ID: <code className="font-mono">{preview.confirmation_id}</code>
+                Verified single-use ID:{" "}
+                <code className="font-mono font-semibold text-cocoa">{preview.confirmation_id}</code>
               </span>
             </div>
 
             {error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
+              <div className="rounded-xl border border-[#8E2A1E]/40 bg-[#F4DFD8] p-2.5 text-xs font-medium text-[#7D241C]">
                 {error}
               </div>
             )}

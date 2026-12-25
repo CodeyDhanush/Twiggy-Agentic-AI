@@ -93,7 +93,7 @@ export const OrdersPage: React.FC = () => {
   if (loading) {
     return (
       <div className="mx-auto max-w-4xl px-5 py-8 space-y-4">
-        <LoadingSkeleton className="h-10 w-48" />
+        <LoadingSkeleton className="h-12 w-56" />
         <LoadingSkeleton className="h-44 w-full rounded-2xl" />
         <LoadingSkeleton className="h-44 w-full rounded-2xl" />
       </div>
@@ -101,129 +101,157 @@ export const OrdersPage: React.FC = () => {
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="mx-auto max-w-4xl px-4 sm:px-6 py-8"
-    >
-      <div className="flex flex-wrap items-end justify-between gap-3 mb-7">
-        <div>
-          <h1 className="font-heading text-3xl font-bold tracking-tight text-charcoal">
-            Live order tracking
-          </h1>
-          <p className="text-sm text-charcoal-500 mt-1">
-            Real-time order updates streamed from the backend over SSE.
-          </p>
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+      {/* Olive Tracking Banner */}
+      <section className="texture-olive text-cream border-b border-olive-800/40">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-9 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-sand">
+              Real-time status
+            </p>
+            <h1 className="mt-1 font-display text-3xl sm:text-4xl font-bold tracking-tight">
+              Live order tracking
+            </h1>
+            <p className="text-sm text-cream/90 mt-1">
+              Follow every stage streamed live from the backend over SSE.
+            </p>
+          </div>
+          {sseLive && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-cocoa border border-gold/45 px-3.5 py-1.5 text-xs font-bold text-cream shadow-sm">
+              <Radio className="h-3.5 w-3.5 animate-pulse text-gold" />
+              Live updates active
+            </span>
+          )}
         </div>
-        {sseLive && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-sage-100 border border-sage-200 px-3 py-1 text-xs font-medium text-forest-800">
-            <Radio className="h-3.5 w-3.5 animate-pulse text-tangerine-500" />
-            Live updates active
-          </span>
+      </section>
+
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 py-8 pb-16">
+        {error && (
+          <div className="mb-4 rounded-xl border border-[#8E2A1E]/40 bg-[#F4DFD8] px-3.5 py-2.5 text-xs font-semibold text-[#7D241C]">
+            {error}
+          </div>
         )}
-      </div>
 
-      {error && (
-        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
-          {error}
-        </div>
-      )}
-
-      {orders.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-white shadow-surface">
-          <EmptyState
-            icon={<Package className="h-5 w-5" />}
-            title="No orders yet"
-            description="Once you place an order, follow every stage live from acceptance to delivery."
-            action={
-              <Link to="/app">
-                <Button variant="primary" size="sm">
-                  Start an order with Genie
-                </Button>
-              </Link>
-            }
-          />
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {orders.map((order) => {
-            const isCancelled = order.status === "CANCELLED";
-            const active = selectedId === order.order_id;
-            return (
-              <motion.div
-                key={order.order_id}
-                layout
-                onClick={() => setSelectedId(order.order_id)}
-                className={`rounded-2xl border bg-white p-6 cursor-pointer transition-all ${
-                  active
-                    ? "border-forest-800 shadow-elevated"
-                    : "border-border shadow-surface hover:border-forest-200"
-                }`}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-mono text-[11px] text-charcoal-500">{order.order_id}</p>
-                    <h2 className="font-heading text-lg font-bold text-charcoal mt-0.5">
-                      {order.restaurant?.name ?? order.restaurant?.id}
-                    </h2>
-                    <p className="text-xs text-charcoal-500 mt-1">
-                      {order.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
-                    </p>
+        {orders.length === 0 ? (
+          <div className="rounded-2xl border border-caramel/40 bg-cream shadow-elevated">
+            <EmptyState
+              icon={<Package className="h-5 w-5" />}
+              title="No orders yet"
+              description="Once you place an order, follow every stage live from acceptance to delivery."
+              action={
+                <Link to="/app">
+                  <Button variant="primary" size="sm">
+                    Start an order with Genie
+                  </Button>
+                </Link>
+              }
+            />
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {orders.map((order) => {
+              const isCancelled = order.status === "CANCELLED";
+              const active = selectedId === order.order_id;
+              return (
+                <motion.div
+                  key={order.order_id}
+                  layout
+                  onClick={() => setSelectedId(order.order_id)}
+                  className={`rounded-2xl border-2 p-6 cursor-pointer transition-all ${
+                    active
+                      ? "texture-cocoa text-cream border-gold/60 shadow-elevated"
+                      : "bg-cream text-espresso border-caramel/35 shadow-surface hover:border-caramel"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p
+                        className={`font-mono text-[11px] ${
+                          active ? "text-sand/80" : "text-caramel"
+                        }`}
+                      >
+                        {order.order_id}
+                      </p>
+                      <h2 className="font-display text-xl font-bold mt-0.5">
+                        {order.restaurant?.name ?? order.restaurant?.id}
+                      </h2>
+                      <p
+                        className={`text-xs mt-1 ${
+                          active ? "text-sand/85" : "text-espresso-600"
+                        }`}
+                      >
+                        {order.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p
+                        className={`font-display text-2xl font-bold tabular-nums ${
+                          active ? "text-gold" : "text-cocoa"
+                        }`}
+                      >
+                        ₹{order.total}
+                      </p>
+                      <span
+                        className={`inline-block mt-1 rounded-full px-3 py-0.5 text-[11px] font-bold ${
+                          isCancelled
+                            ? "bg-[#8E2A1E] text-cream"
+                            : order.status === "DELIVERED"
+                              ? "bg-olive text-cream"
+                              : "bg-terracotta text-cream"
+                        }`}
+                      >
+                        {order.status.replace(/_/g, " ")}
+                      </span>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <p className="font-heading text-xl font-bold text-forest-800 tabular-nums">
-                      ₹{order.total}
-                    </p>
-                    <span
-                      className={`inline-block mt-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                        isCancelled
-                          ? "bg-red-50 text-red-700"
-                          : order.status === "DELIVERED"
-                            ? "bg-sage-100 text-forest-800"
-                            : "bg-peach text-tangerine-700"
+
+                  {!isCancelled && (
+                    <div
+                      className={`mt-5 pt-4 border-t ${
+                        active ? "border-gold/25" : "border-caramel/25"
                       }`}
                     >
-                      {order.status.replace(/_/g, " ")}
-                    </span>
-                  </div>
-                </div>
-
-                {!isCancelled && (
-                  <div className="mt-5 pt-4 border-t border-border/70">
-                    <OrderTimeline status={order.status} />
-                  </div>
-                )}
-
-                <div className="mt-5 pt-3 border-t border-border/70 flex flex-wrap items-center justify-between gap-3 text-xs text-charcoal-500">
-                  <div className="flex flex-wrap items-center gap-4">
-                    <span className="inline-flex items-center gap-1 tabular-nums">
-                      <Clock className="h-3.5 w-3.5 text-forest-700" />
-                      ETA ~{order.eta_minutes} mins
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5 text-forest-700" />
-                      {order.delivery_address}
-                    </span>
-                  </div>
-
-                  {["PLACED", "ACCEPTED"].includes(order.status) && (
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void handleCancel(order.order_id);
-                      }}
-                    >
-                      Cancel order
-                    </Button>
+                      <OrderTimeline status={order.status} onDark={active} />
+                    </div>
                   )}
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
-      )}
+
+                  <div
+                    className={`mt-5 pt-3 border-t flex flex-wrap items-center justify-between gap-3 text-xs ${
+                      active
+                        ? "border-gold/25 text-sand/90"
+                        : "border-caramel/25 text-espresso-600"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-4">
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Clock className={`h-3.5 w-3.5 ${active ? "text-gold" : "text-caramel"}`} />
+                        ETA ~{order.eta_minutes} mins
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className={`h-3.5 w-3.5 ${active ? "text-gold" : "text-caramel"}`} />
+                        {order.delivery_address}
+                      </span>
+                    </div>
+
+                    {["PLACED", "ACCEPTED"].includes(order.status) && (
+                      <Button
+                        variant={active ? "secondary" : "danger"}
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleCancel(order.order_id);
+                        }}
+                      >
+                        Cancel order
+                      </Button>
+                    )}
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </motion.div>
   );
 };

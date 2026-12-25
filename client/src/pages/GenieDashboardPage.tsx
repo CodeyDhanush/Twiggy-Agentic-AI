@@ -30,27 +30,39 @@ import type { ChatMessage, ConversationSummary, ToolTrace } from "../types";
 const PROMPT_CARDS = [
   {
     icon: Flame,
-    title: "Spicy vegetarian under ₹300",
+    title: "Spicy food under ₹300",
     subtitle: "Bold flavours within your budget",
     prompt: "Find spicy vegetarian food under ₹300",
+    cardCls: "bg-terracotta text-cream border-terracotta-700/40",
+    iconCls: "bg-cream/20 text-gold",
+    subCls: "text-cream/85",
   },
   {
     icon: Leaf,
     title: "Light Jain lunch",
     subtitle: "Strictly Jain-friendly options nearby",
     prompt: "Find a light Jain lunch near me",
+    cardCls: "bg-olive text-cream border-olive-800/40",
+    iconCls: "bg-cream/20 text-sand",
+    subCls: "text-cream/90",
   },
   {
     icon: UtensilsCrossed,
     title: "Best biryani nearby",
     subtitle: "Top-rated kitchens delivering now",
     prompt: "Show top rated biryani options near me",
+    cardCls: "bg-caramel text-cream border-caramel-800/40",
+    iconCls: "bg-cream/20 text-gold",
+    subCls: "text-cream/85",
   },
   {
     icon: Salad,
-    title: "Something healthy for dinner",
+    title: "Healthy dinner options",
     subtitle: "Fresh, lighter bowls & meals",
     prompt: "Suggest something healthy for dinner",
+    cardCls: "bg-sand border border-caramel/40 text-espresso",
+    iconCls: "bg-cocoa text-gold",
+    subCls: "text-espresso-600",
   },
 ];
 
@@ -126,7 +138,7 @@ function renderFormattedText(text: string): React.ReactNode {
         {parts.map((part, j) => {
           if (part.startsWith("**") && part.endsWith("**")) {
             return (
-              <strong key={j} className="font-semibold text-charcoal">
+              <strong key={j} className="font-bold text-cocoa">
                 {part.slice(2, -2)}
               </strong>
             );
@@ -135,7 +147,7 @@ function renderFormattedText(text: string): React.ReactNode {
             return (
               <code
                 key={j}
-                className="rounded-md bg-sage-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-forest-800"
+                className="rounded-md bg-sand px-1.5 py-0.5 font-mono text-[11px] font-semibold text-cocoa"
               >
                 {part.slice(1, -1)}
               </code>
@@ -143,7 +155,7 @@ function renderFormattedText(text: string): React.ReactNode {
           }
           if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
             return (
-              <em key={j} className="italic text-charcoal-600">
+              <em key={j} className="italic text-espresso-700">
                 {part.slice(1, -1)}
               </em>
             );
@@ -377,106 +389,111 @@ export const GenieDashboardPage: React.FC = () => {
   );
 
   return (
-    <div className="mx-auto max-w-[1600px] h-[calc(100dvh-4rem-3.75rem)] md:h-[calc(100dvh-4rem)] grid grid-cols-1 lg:grid-cols-[270px_1fr_340px]">
+    <div className="mx-auto max-w-[1600px] h-[calc(100dvh-4rem-3.75rem)] md:h-[calc(100dvh-4rem)] grid grid-cols-1 lg:grid-cols-[276px_1fr_344px]">
       <ToastNotification message={toast?.msg ?? null} tone={toast?.tone} />
 
-      {/* Left Sidebar: Conversations & Profile */}
-      <aside className="hidden lg:flex flex-col border-r border-border bg-white min-h-0">
-        <div className="p-4 space-y-2.5 border-b border-border">
+      {/* Left Sidebar: Deep Cocoa / Espresso */}
+      <aside className="hidden lg:flex flex-col border-r border-caramel/40 texture-espresso text-cream min-h-0">
+        <div className="p-4 space-y-2.5 border-b border-caramel/30">
           <button
             type="button"
             onClick={startNewChat}
-            className="flex w-full items-center justify-center gap-2 rounded-[10px] bg-forest-800 py-2.5 text-xs font-semibold text-white hover:bg-forest-700 transition"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-terracotta py-2.5 text-xs font-bold text-cream hover:bg-terracotta-600 shadow-surface transition"
           >
-            <MessageSquarePlus className="h-4 w-4" />
+            <MessageSquarePlus className="h-4 w-4 text-gold" />
             New conversation
           </button>
 
           <div className="relative">
-            <Search className="h-3.5 w-3.5 text-charcoal-500/70 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="h-3.5 w-3.5 text-sand/65 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={historyQuery}
               onChange={(e) => setHistoryQuery(e.target.value)}
-              placeholder="Search chats..."
-              className="w-full h-9 rounded-lg border border-border bg-ivory pl-8 pr-3 text-xs text-charcoal placeholder:text-charcoal-500/60 focus:border-forest-800 focus:bg-white focus:outline-none"
+              placeholder="Search conversations..."
+              className="w-full h-9 rounded-lg border border-caramel/35 bg-cocoa-950/60 pl-8 pr-3 text-xs text-cream placeholder:text-sand/55 focus:border-gold focus:outline-none"
             />
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto scrollbar-thin p-2.5 space-y-1">
-          <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-charcoal-500">
+        <div className="flex-1 overflow-y-auto scrollbar-dark p-2.5 space-y-1">
+          <p className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gold/85">
             Recent conversations
           </p>
           {filteredConversations.length === 0 ? (
-            <p className="px-2.5 py-3 text-xs text-charcoal-500/70">
+            <p className="px-2.5 py-3 text-xs text-sand/65">
               {historyQuery ? "No matching chats." : "Your conversations will appear here."}
             </p>
           ) : (
-            filteredConversations.map((c) => (
-              <div
-                key={c.id}
-                className={`group flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs transition ${
-                  activeConvId === c.id
-                    ? "bg-sage-100 font-semibold text-forest-800"
-                    : "text-charcoal-600 hover:bg-ivory"
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => void openConversation(c.id)}
-                  className="flex-1 text-left truncate px-1 py-0.5"
+            filteredConversations.map((c) => {
+              const active = activeConvId === c.id;
+              return (
+                <div
+                  key={c.id}
+                  className={`group flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs transition ${
+                    active
+                      ? "bg-caramel font-semibold text-cream shadow-sm"
+                      : "text-sand/85 hover:bg-cocoa"
+                  }`}
                 >
-                  {c.title}
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => void handleDeleteConversation(e, c.id)}
-                  className="opacity-60 group-hover:opacity-100 rounded-md p-1 text-charcoal-500 hover:bg-red-50 hover:text-red-600 transition shrink-0"
-                  title="Delete conversation"
-                  aria-label={`Delete ${c.title}`}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ))
+                  <button
+                    type="button"
+                    onClick={() => void openConversation(c.id)}
+                    className="flex-1 text-left truncate px-1 py-0.5"
+                  >
+                    {c.title}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => void handleDeleteConversation(e, c.id)}
+                    className="opacity-65 group-hover:opacity-100 rounded-md p-1 text-sand/80 hover:bg-[#7D241C] hover:text-cream transition shrink-0"
+                    title="Delete conversation"
+                    aria-label={`Delete ${c.title}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              );
+            })
           )}
         </div>
 
         {user && (
           <Link
             to="/profile"
-            className="border-t border-border bg-sage-50 p-4 space-y-2 hover:bg-sage-100/70 transition block"
+            className="border-t border-caramel/40 bg-cocoa p-4 space-y-2 hover:bg-cocoa-700 transition block"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-charcoal truncate">{user.name}</span>
-              <DietBadge diet={user.diet} />
+              <span className="text-xs font-bold text-cream truncate">{user.name}</span>
+              <DietBadge diet={user.diet} tone="dark" />
             </div>
-            <p className="text-[11px] text-charcoal-500 truncate">
+            <p className="text-[11px] text-sand/85 truncate">
               {user.city} · Budget ₹{user.defaultBudget}
             </p>
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-forest-800">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              {user.allergens.length > 0
-                ? `Blocking: ${user.allergens.join(", ")}`
-                : "No allergens declared"}
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-gold">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">
+                {user.allergens.length > 0
+                  ? `Blocking: ${user.allergens.join(", ")}`
+                  : "No allergens declared"}
+              </span>
             </p>
           </Link>
         )}
       </aside>
 
-      {/* Center: Genie Conversational Concierge */}
-      <section className="flex flex-col min-h-0 bg-ivory">
-        <div className="flex items-center justify-between border-b border-border bg-white/80 backdrop-blur px-5 py-3">
+      {/* Center: Warm Cream Concierge Canvas */}
+      <section className="flex flex-col min-h-0 bg-cream">
+        <div className="flex items-center justify-between border-b border-border bg-sand-light px-5 py-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-forest-800 text-white">
-              <Sparkles className="h-4 w-4 text-[#F8B690]" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cocoa text-gold shadow-sm">
+              <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <h1 className="font-heading text-sm font-bold text-charcoal leading-none">
-                Genie
+              <h1 className="font-display text-base font-bold text-cocoa leading-none">
+                Twiggy Genie
               </h1>
-              <p className="text-[11px] text-charcoal-500 mt-0.5">
+              <p className="text-[11px] font-medium text-caramel mt-0.5">
                 {agentMode === "gemini" ? "Gemini AI · Connected to MCP" : "MCP Planner"}
               </p>
             </div>
@@ -484,9 +501,9 @@ export const GenieDashboardPage: React.FC = () => {
 
           <Link
             to="/discover"
-            className="rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium text-charcoal hover:bg-sage-50 hover:border-forest-200 transition"
+            className="rounded-lg bg-olive px-3 py-1.5 text-xs font-semibold text-cream hover:bg-olive-700 transition shadow-sm"
           >
-            Browse kitchens
+            Explore kitchens
           </Link>
         </div>
 
@@ -497,40 +514,41 @@ export const GenieDashboardPage: React.FC = () => {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35 }}
-                className="pt-10 pb-6"
+                className="pt-8 pb-6"
               >
-                <div className="text-center max-w-lg mx-auto">
-                  <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-forest-800 text-white shadow-surface">
-                    <Sparkles className="h-5 w-5 text-[#F8B690]" />
+                <div className="rounded-3xl texture-cocoa p-7 sm:p-9 text-center text-cream shadow-elevated border border-gold/35">
+                  <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-terracotta text-gold shadow-surface border border-gold/35">
+                    <Sparkles className="h-5 w-5" />
                   </div>
-                  <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-charcoal leading-tight">
-                    Good food starts with a good conversation.
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight leading-tight">
+                    Your cravings. Your choices.{" "}
+                    <span className="italic text-gold">Your Genie.</span>
                   </h2>
-                  <p className="mt-2.5 text-sm text-charcoal-500 leading-relaxed">
-                    Tell Genie what you&apos;re craving. We&apos;ll find something worth eating.
+                  <p className="mt-2.5 text-sm text-sand/90 leading-relaxed max-w-md mx-auto">
+                    Tell us what you&apos;re hungry for. Let Genie find the perfect meal.
                   </p>
                 </div>
 
-                <div className="mt-8 grid sm:grid-cols-2 gap-3">
+                <div className="mt-5 grid sm:grid-cols-2 gap-3.5">
                   {PROMPT_CARDS.map((card) => {
                     const Icon = card.icon;
                     return (
                       <motion.button
                         key={card.title}
-                        whileHover={{ y: -2 }}
+                        whileHover={{ y: -3 }}
                         whileTap={{ scale: 0.99 }}
                         type="button"
                         onClick={() => void sendMessage(card.prompt)}
-                        className="group flex items-start gap-3.5 rounded-2xl border border-border bg-white p-4 text-left shadow-surface hover:border-forest-200 hover:shadow-elevated transition"
+                        className={`group flex items-start gap-3.5 rounded-2xl border p-4 text-left shadow-surface hover:shadow-elevated transition ${card.cardCls}`}
                       >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sage-100 text-forest-800 group-hover:bg-forest-800 group-hover:text-white transition-colors">
-                          <Icon className="h-4.5 w-4.5" />
+                        <div
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${card.iconCls}`}
+                        >
+                          <Icon className="h-5 w-5" />
                         </div>
                         <div>
-                          <p className="font-heading text-sm font-semibold text-charcoal group-hover:text-forest-800">
-                            {card.title}
-                          </p>
-                          <p className="text-xs text-charcoal-500 mt-0.5">{card.subtitle}</p>
+                          <p className="font-heading text-sm font-bold">{card.title}</p>
+                          <p className={`text-xs mt-0.5 ${card.subCls}`}>{card.subtitle}</p>
                         </div>
                       </motion.button>
                     );
@@ -551,8 +569,8 @@ export const GenieDashboardPage: React.FC = () => {
                     className={`flex gap-3 ${m.role === "USER" ? "justify-end" : "justify-start"}`}
                   >
                     {m.role === "ASSISTANT" && (
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-forest-800 text-white mt-0.5">
-                        <Sparkles className="h-3.5 w-3.5 text-[#F8B690]" />
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-cocoa text-gold mt-0.5 shadow-sm">
+                        <Sparkles className="h-3.5 w-3.5" />
                       </div>
                     )}
 
@@ -570,10 +588,10 @@ export const GenieDashboardPage: React.FC = () => {
                       )}
 
                       <div
-                        className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                        className={`rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-surface ${
                           m.role === "USER"
-                            ? "bg-forest-800 text-white rounded-tr-sm shadow-surface"
-                            : "bg-white border border-border text-charcoal rounded-tl-sm shadow-surface"
+                            ? "bg-cocoa text-cream rounded-tr-sm border border-gold/25"
+                            : "bg-sand-light border border-caramel/30 text-espresso rounded-tl-sm"
                         }`}
                       >
                         {m.content ? (
@@ -584,9 +602,9 @@ export const GenieDashboardPage: React.FC = () => {
                           )
                         ) : (
                           <div className="flex items-center gap-1.5 py-1">
-                            <span className="h-1.5 w-1.5 rounded-full bg-forest-600 animate-bounce" />
-                            <span className="h-1.5 w-1.5 rounded-full bg-forest-700 animate-bounce [animation-delay:0.12s]" />
-                            <span className="h-1.5 w-1.5 rounded-full bg-forest-800 animate-bounce [animation-delay:0.24s]" />
+                            <span className="h-1.5 w-1.5 rounded-full bg-terracotta animate-bounce" />
+                            <span className="h-1.5 w-1.5 rounded-full bg-caramel animate-bounce [animation-delay:0.12s]" />
+                            <span className="h-1.5 w-1.5 rounded-full bg-cocoa animate-bounce [animation-delay:0.24s]" />
                           </div>
                         )}
                       </div>
@@ -594,11 +612,11 @@ export const GenieDashboardPage: React.FC = () => {
                       {recs.length > 0 && (
                         <div className="grid sm:grid-cols-2 gap-2.5 pt-1">
                           {recs.map((dish) => {
-                            const media = getDishPhoto(dish.name, dish.cuisine);
+                            const media = getDishPhoto(dish.name, dish.cuisine, dish.id);
                             return (
                               <div
                                 key={dish.id}
-                                className="group overflow-hidden rounded-xl border border-border bg-white shadow-surface hover:border-forest-200 hover:shadow-elevated transition flex"
+                                className="group overflow-hidden rounded-xl border border-caramel/35 bg-sand-light shadow-surface hover:border-cocoa hover:shadow-elevated transition flex"
                               >
                                 <FoodImage
                                   src={media.url}
@@ -610,37 +628,37 @@ export const GenieDashboardPage: React.FC = () => {
                                   <div>
                                     <div className="flex items-center gap-1.5">
                                       <DietBadge diet={dish.veg_type} jain={dish.jain_friendly} compact />
-                                      <p className="font-heading text-xs font-semibold text-charcoal truncate">
+                                      <p className="font-heading text-xs font-bold text-cocoa truncate">
                                         {dish.name}
                                       </p>
                                     </div>
                                     <Link
                                       to={`/restaurants/${dish.restaurantId}`}
-                                      className="text-[11px] text-charcoal-500 hover:text-forest-800 truncate block mt-0.5"
+                                      className="text-[11px] font-medium text-caramel hover:text-terracotta truncate block mt-0.5"
                                     >
                                       {dish.restaurantName}
                                     </Link>
-                                    <div className="mt-0.5 flex items-center gap-2 text-[10px] text-charcoal-500 tabular-nums">
-                                      <span className="inline-flex items-center gap-0.5">
-                                        <Star className="h-2.5 w-2.5 fill-amber-500 text-amber-500" />
+                                    <div className="mt-0.5 flex items-center gap-2 text-[10px] text-espresso-600 tabular-nums">
+                                      <span className="inline-flex items-center gap-0.5 font-semibold">
+                                        <Star className="h-2.5 w-2.5 fill-gold text-gold" />
                                         {dish.rating}
                                       </span>
                                       {dish.eta && (
                                         <span className="inline-flex items-center gap-0.5">
-                                          <Clock className="h-2.5 w-2.5" /> {dish.eta}m
+                                          <Clock className="h-2.5 w-2.5 text-olive-800" /> {dish.eta}m
                                         </span>
                                       )}
                                     </div>
                                   </div>
                                   <div className="flex items-center justify-between pt-1">
-                                    <span className="text-xs font-bold text-forest-800 tabular-nums">
+                                    <span className="text-xs font-bold text-cocoa tabular-nums">
                                       ₹{dish.price}
                                     </span>
                                     <button
                                       type="button"
                                       disabled={addingDishId === dish.id}
                                       onClick={() => void quickAddDish(dish)}
-                                      className="inline-flex items-center gap-1 rounded-lg bg-tangerine-500 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-tangerine-600 disabled:opacity-50 transition"
+                                      className="inline-flex items-center gap-1 rounded-lg bg-terracotta px-2.5 py-1 text-[11px] font-bold text-cream hover:bg-terracotta-600 disabled:opacity-50 transition"
                                     >
                                       <Plus className="h-3 w-3" />
                                       {addingDishId === dish.id ? "..." : "Add"}
@@ -661,13 +679,13 @@ export const GenieDashboardPage: React.FC = () => {
         </div>
 
         {/* Message Composer */}
-        <div className="border-t border-border bg-white/85 backdrop-blur px-4 sm:px-6 py-3.5">
+        <div className="border-t border-border bg-sand-light px-4 sm:px-6 py-3.5">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               void sendMessage();
             }}
-            className="mx-auto flex max-w-2xl items-center gap-2 rounded-xl border border-border bg-ivory px-2 py-1.5 shadow-surface focus-within:border-forest-800 focus-within:bg-white focus-within:ring-2 focus-within:ring-forest-100 transition"
+            className="mx-auto flex max-w-2xl items-center gap-2 rounded-xl border border-caramel/40 bg-cream px-2 py-1.5 shadow-surface focus-within:border-cocoa focus-within:ring-2 focus-within:ring-gold/40 transition"
           >
             <button
               type="button"
@@ -675,8 +693,8 @@ export const GenieDashboardPage: React.FC = () => {
               aria-label={listening ? "Stop voice input" : "Start voice input"}
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition ${
                 listening
-                  ? "bg-red-600 text-white animate-pulse"
-                  : "text-charcoal-500 hover:bg-sage-100 hover:text-forest-800"
+                  ? "bg-[#8E2A1E] text-cream animate-pulse"
+                  : "text-caramel hover:bg-sand hover:text-cocoa"
               }`}
             >
               {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -686,13 +704,13 @@ export const GenieDashboardPage: React.FC = () => {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder='Ask Genie: "Spicy veg under ₹300", "make it two", "track my order"...'
-              className="flex-1 bg-transparent px-1 text-sm text-charcoal placeholder:text-charcoal-500/60 focus:outline-none"
+              className="flex-1 bg-transparent px-1 text-sm text-espresso placeholder:text-espresso-500/75 focus:outline-none"
             />
             <button
               type="submit"
               disabled={sending || !input.trim()}
               aria-label="Send message"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-tangerine-500 text-white hover:bg-tangerine-600 disabled:opacity-40 transition"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-terracotta text-cream hover:bg-terracotta-600 disabled:opacity-40 transition shadow-sm"
             >
               <ArrowUp className="h-4 w-4" />
             </button>
@@ -700,8 +718,8 @@ export const GenieDashboardPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Right Sidebar: Live Cart */}
-      <aside className="hidden lg:flex flex-col border-l border-border bg-white min-h-0">
+      {/* Right Sidebar: Warm Sand CartPanel */}
+      <aside className="hidden lg:flex flex-col border-l border-caramel/35 bg-sand min-h-0">
         <CartPanel />
       </aside>
     </div>

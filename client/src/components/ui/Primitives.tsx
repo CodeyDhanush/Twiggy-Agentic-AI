@@ -4,7 +4,7 @@ import { Check, ChevronDown, Loader2, X } from "lucide-react";
 
 /* ==== Button ==== */
 export interface ButtonProps extends HTMLMotionProps<"button"> {
-  variant?: "primary" | "forest" | "secondary" | "ghost" | "danger";
+  variant?: "primary" | "cocoa" | "caramel" | "olive" | "secondary" | "ghost" | "danger";
   size?: "sm" | "md" | "lg";
   loading?: boolean;
   children?: React.ReactNode;
@@ -12,15 +12,19 @@ export interface ButtonProps extends HTMLMotionProps<"button"> {
 
 const VARIANT_CLASSES: Record<NonNullable<ButtonProps["variant"]>, string> = {
   primary:
-    "bg-tangerine-500 text-white hover:bg-tangerine-600 focus-visible:ring-tangerine-200 border border-transparent",
-  forest:
-    "bg-forest-800 text-white hover:bg-forest-700 focus-visible:ring-forest-200 border border-transparent",
+    "bg-terracotta text-cream hover:bg-terracotta-600 focus-visible:ring-gold/50 border border-terracotta-700/30 shadow-surface",
+  cocoa:
+    "bg-cocoa text-cream hover:bg-cocoa-700 focus-visible:ring-gold/50 border border-cocoa-900/40 shadow-surface",
+  caramel:
+    "bg-caramel text-cream hover:bg-caramel-700 focus-visible:ring-gold/50 border border-caramel-800/30 shadow-surface",
+  olive:
+    "bg-olive text-cream hover:bg-olive-700 focus-visible:ring-sand/60 border border-olive-800/25 shadow-surface",
   secondary:
-    "bg-white text-charcoal border border-border hover:bg-sage-50 hover:border-forest-200 focus-visible:ring-sage-200",
+    "bg-cream text-cocoa border border-border hover:bg-sand-light hover:border-caramel/50 focus-visible:ring-caramel/30",
   ghost:
-    "bg-transparent text-charcoal-600 hover:bg-sage-100 hover:text-charcoal border border-transparent focus-visible:ring-sage-200",
+    "bg-transparent text-cocoa hover:bg-sand-deep/50 hover:text-espresso border border-transparent focus-visible:ring-caramel/30",
   danger:
-    "bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 focus-visible:ring-red-200",
+    "bg-[#7D241C]/10 text-[#7D241C] border border-[#7D241C]/30 hover:bg-[#7D241C]/20 focus-visible:ring-[#7D241C]/30",
 };
 
 const SIZE_CLASSES: Record<NonNullable<ButtonProps["size"]>, string> = {
@@ -42,7 +46,7 @@ export const Button: React.FC<ButtonProps> = ({
     whileTap={disabled || loading ? undefined : { scale: 0.98 }}
     transition={{ duration: 0.12 }}
     disabled={disabled || loading}
-    className={`inline-flex items-center justify-center font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+    className={`inline-flex items-center justify-center font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
     {...props}
   >
     {loading && <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />}
@@ -59,20 +63,20 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 export const Input: React.FC<InputProps> = ({ label, hint, className = "", id, ...props }) => (
   <div className="space-y-1.5">
     {label && (
-      <label htmlFor={id} className="block text-xs font-medium text-charcoal-600">
+      <label htmlFor={id} className="block text-xs font-semibold text-cocoa">
         {label}
       </label>
     )}
     <input
       id={id}
-      className={`w-full h-10 rounded-[10px] border border-border bg-white px-3.5 text-sm text-charcoal placeholder:text-charcoal-500/60 transition focus:border-forest-800 focus:outline-none focus:ring-2 focus:ring-forest-100 ${className}`}
+      className={`w-full h-10 rounded-[10px] border border-border bg-cream-light px-3.5 text-sm text-espresso placeholder:text-espresso-500/75 transition focus:border-caramel focus:bg-cream focus:outline-none focus:ring-2 focus:ring-caramel/25 ${className}`}
       {...props}
     />
-    {hint && <p className="text-[11px] text-charcoal-500">{hint}</p>}
+    {hint && <p className="text-[11px] text-espresso-600">{hint}</p>}
   </div>
 );
 
-/* ==== Select (consistent across browsers, no native double chevrons) ==== */
+/* ==== Select (custom accessible dropdown, no native double chevrons) ==== */
 export interface SelectOption {
   value: string;
   label: string;
@@ -86,8 +90,19 @@ export const Select: React.FC<{
   onChange: (value: string) => void;
   options: SelectOption[];
   size?: "sm" | "md";
+  tone?: "cream" | "sand" | "olive";
   className?: string;
-}> = ({ id, label, ariaLabel, value, onChange, options, size = "md", className = "" }) => {
+}> = ({
+  id,
+  label,
+  ariaLabel,
+  value,
+  onChange,
+  options,
+  size = "md",
+  tone = "cream",
+  className = "",
+}) => {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const selected = options.find((o) => o.value === value) ?? options[0];
@@ -108,15 +123,20 @@ export const Select: React.FC<{
     };
   }, [open]);
 
+  const triggerTone =
+    tone === "sand"
+      ? "bg-sand-light border-sand-border text-espresso"
+      : tone === "olive"
+        ? "bg-olive-800/40 border-cream/30 text-cream"
+        : "bg-cream-light border-border text-espresso";
+
   const triggerSize =
-    size === "sm"
-      ? "h-11 rounded-xl px-3.5 text-xs bg-ivory"
-      : "h-10 rounded-[10px] px-3.5 text-sm bg-white";
+    size === "sm" ? "h-11 rounded-xl px-3.5 text-xs" : "h-10 rounded-[10px] px-3.5 text-sm";
 
   return (
     <div ref={rootRef} className={`relative ${label ? "space-y-1.5" : ""} ${className}`}>
       {label && (
-        <label htmlFor={id} className="block text-xs font-medium text-charcoal-600">
+        <label htmlFor={id} className="block text-xs font-semibold text-cocoa">
           {label}
         </label>
       )}
@@ -127,13 +147,13 @@ export const Select: React.FC<{
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`flex w-full items-center justify-between gap-2 border border-border font-medium text-charcoal transition focus:border-forest-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest-100 ${triggerSize}`}
+        className={`flex w-full items-center justify-between gap-2 border font-semibold transition focus:border-caramel focus:outline-none focus:ring-2 focus:ring-gold/40 ${triggerTone} ${triggerSize}`}
       >
         <span className="truncate">{selected?.label ?? ""}</span>
         <ChevronDown
-          className={`h-3.5 w-3.5 shrink-0 text-charcoal-500 transition-transform duration-150 ${
-            open ? "rotate-180" : ""
-          }`}
+          className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${
+            tone === "olive" ? "text-cream/85" : "text-caramel"
+          } ${open ? "rotate-180" : ""}`}
         />
       </button>
       <AnimatePresence>
@@ -144,7 +164,7 @@ export const Select: React.FC<{
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.98 }}
             transition={{ duration: 0.14 }}
-            className="absolute left-0 right-0 z-40 mt-1.5 min-w-[140px] max-h-60 overflow-y-auto rounded-xl border border-border bg-white p-1 shadow-elevated"
+            className="absolute left-0 right-0 z-40 mt-1.5 min-w-[150px] max-h-60 overflow-y-auto rounded-xl border border-caramel/35 bg-cream p-1 shadow-elevated"
           >
             {options.map((opt) => {
               const active = opt.value === value;
@@ -160,12 +180,12 @@ export const Select: React.FC<{
                       size === "sm" ? "text-xs" : "text-sm"
                     } ${
                       active
-                        ? "bg-sage-100 font-semibold text-forest-800"
-                        : "text-charcoal hover:bg-ivory"
+                        ? "bg-cocoa font-semibold text-cream"
+                        : "text-espresso hover:bg-sand"
                     }`}
                   >
                     <span className="truncate">{opt.label}</span>
-                    {active && <Check className="h-3.5 w-3.5 shrink-0 text-forest-800" />}
+                    {active && <Check className="h-3.5 w-3.5 shrink-0 text-gold" />}
                   </button>
                 </li>
               );
@@ -184,7 +204,7 @@ export const FoodImage: React.FC<{
   fallbackColor?: string;
   className?: string;
   eager?: boolean;
-}> = ({ src, alt, fallbackColor = "#E8EFE7", className = "", eager = false }) => {
+}> = ({ src, alt, fallbackColor = "#978F66", className = "", eager = false }) => {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -208,7 +228,7 @@ export const FoodImage: React.FC<{
   return (
     <div className={`relative overflow-hidden ${className}`} style={{ backgroundColor: fallbackColor }}>
       {!loaded && !showFallback && (
-        <div className="absolute inset-0 bg-gradient-to-r from-black/[0.03] via-black/[0.07] to-black/[0.03] animate-pulse" />
+        <div className="absolute inset-0 bg-gradient-to-r from-espresso/10 via-sand/25 to-espresso/10 animate-pulse" />
       )}
       {!showFallback ? (
         <img
@@ -224,7 +244,7 @@ export const FoodImage: React.FC<{
           }`}
         />
       ) : (
-        <div className="h-full w-full flex items-center justify-center text-xs font-medium text-forest-800/70 px-2 text-center">
+        <div className="h-full w-full flex items-center justify-center text-xs font-semibold text-cream/90 px-2 text-center">
           {alt}
         </div>
       )}
@@ -234,7 +254,7 @@ export const FoodImage: React.FC<{
 
 /* ==== LoadingSkeleton ==== */
 export const LoadingSkeleton: React.FC<{ className?: string }> = ({ className = "" }) => (
-  <div className={`animate-pulse rounded-xl bg-sage-100/90 ${className}`} />
+  <div className={`animate-pulse rounded-xl bg-sand-deep/65 ${className}`} />
 );
 
 /* ==== EmptyState ==== */
@@ -245,11 +265,11 @@ export const EmptyState: React.FC<{
   action?: React.ReactNode;
 }> = ({ icon, title, description, action }) => (
   <div className="flex flex-col items-center justify-center text-center py-12 px-6">
-    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-sage-100 text-forest-800">
+    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-cocoa text-gold shadow-surface">
       {icon}
     </div>
-    <h3 className="font-heading text-base font-semibold text-charcoal">{title}</h3>
-    <p className="mt-1.5 text-sm text-charcoal-500 max-w-xs leading-relaxed">{description}</p>
+    <h3 className="font-heading text-base font-bold text-cocoa">{title}</h3>
+    <p className="mt-1.5 text-sm text-espresso-600 max-w-xs leading-relaxed">{description}</p>
     {action && <div className="mt-5">{action}</div>}
   </div>
 );
@@ -270,27 +290,27 @@ export const Modal: React.FC<{
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="absolute inset-0 bg-forest-900/40 backdrop-blur-[3px]"
+          className="absolute inset-0 bg-espresso-950/65 backdrop-blur-[3px]"
         />
         <motion.div
-          initial={{ opacity: 0, scale: 0.96, y: 8 }}
+          initial={{ opacity: 0, scale: 0.96, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: 8 }}
+          exit={{ opacity: 0, scale: 0.96, y: 10 }}
           transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           role="dialog"
           aria-modal="true"
-          className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white border border-border shadow-modal"
+          className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-sand-light border border-caramel/40 shadow-modal"
         >
-          <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-border">
+          <div className="flex items-start justify-between gap-4 px-6 py-5 bg-cocoa text-cream">
             <div>
-              <h2 className="font-heading text-lg font-bold text-charcoal">{title}</h2>
-              {subtitle && <p className="text-xs text-charcoal-500 mt-0.5">{subtitle}</p>}
+              <h2 className="font-display text-xl font-semibold tracking-tight">{title}</h2>
+              {subtitle && <p className="text-xs text-sand/85 mt-0.5">{subtitle}</p>}
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close modal"
-              className="rounded-lg p-1.5 text-charcoal-500 hover:bg-sage-100 hover:text-charcoal transition"
+              className="rounded-lg p-1.5 text-sand hover:bg-caramel hover:text-cream transition"
             >
               <X className="h-4 w-4" />
             </button>
@@ -314,12 +334,12 @@ export const ToastNotification: React.FC<{
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 12, scale: 0.96 }}
         transition={{ duration: 0.2 }}
-        className={`fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-xl px-4 py-2.5 text-xs font-medium shadow-elevated border ${
+        className={`fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-xl px-4 py-2.5 text-xs font-semibold shadow-elevated border ${
           tone === "error"
-            ? "bg-red-700 text-white border-red-800"
+            ? "bg-[#7D241C] text-cream border-[#9C3329]"
             : tone === "success"
-              ? "bg-forest-800 text-white border-forest-900"
-              : "bg-charcoal text-white border-charcoal-700"
+              ? "bg-cocoa text-cream border-gold/50"
+              : "bg-espresso text-cream border-caramel/50"
         }`}
       >
         {message}

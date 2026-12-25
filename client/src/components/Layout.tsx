@@ -38,31 +38,33 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     : "U";
 
   return (
-    <div className="min-h-screen bg-ivory flex flex-col text-charcoal">
-      <header className="sticky top-0 z-30 border-b border-border bg-white/85 backdrop-blur-md">
+    <div className="min-h-screen texture-sand flex flex-col text-espresso">
+      {/* Global Navigation: Warm Cream surface with Deep Cocoa brand & Caramel hovers */}
+      <header className="sticky top-0 z-30 border-b border-border bg-cream/95 backdrop-blur-md shadow-sm">
         <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-4 sm:px-6 gap-4">
-          {/* Left: Brand */}
           <Link to="/app" className="shrink-0">
             <BrandLogo showTagline />
           </Link>
 
-          {/* Center: Navigation with Framer Motion layoutId active indicator */}
-          <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
+          <nav
+            className="hidden md:flex items-center gap-1 rounded-xl bg-sand/75 p-1 border border-border-soft"
+            aria-label="Main navigation"
+          >
             {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
               const active = location.pathname.startsWith(to);
               return (
                 <Link
                   key={to}
                   to={to}
-                  className={`relative flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-medium transition-colors ${
-                    active ? "text-forest-800 font-semibold" : "text-charcoal-500 hover:text-charcoal"
+                  className={`relative flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${
+                    active ? "text-cream" : "text-cocoa hover:text-caramel"
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="nav-active-pill"
                       transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-sage-100"
+                      className="absolute inset-0 rounded-lg bg-cocoa shadow-surface"
                     />
                   )}
                   <Icon className="h-4 w-4 relative z-10" />
@@ -72,26 +74,25 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             })}
           </nav>
 
-          {/* Right: City, Diet, Cart, Avatar */}
           {user && (
             <div className="flex items-center gap-2.5 shrink-0">
               <Link
                 to="/profile"
-                className="hidden xl:inline-flex items-center gap-2 rounded-lg border border-border bg-ivory px-3 py-1.5 text-xs text-charcoal-600 hover:border-forest-200 transition"
+                className="hidden xl:inline-flex items-center gap-2 rounded-lg border border-border bg-sand/80 px-3 py-1.5 text-xs text-espresso hover:border-caramel hover:bg-peach-soft transition"
               >
-                <MapPin className="h-3.5 w-3.5 text-forest-700" />
-                <span className="font-medium text-charcoal">{user.city}</span>
-                <span className="text-border">|</span>
+                <MapPin className="h-3.5 w-3.5 text-cocoa" />
+                <span className="font-semibold text-cocoa">{user.city}</span>
+                <span className="text-caramel/50">|</span>
                 <DietBadge diet={user.diet} />
               </Link>
 
               <button
                 type="button"
                 onClick={() => setCartDrawerOpen(true)}
-                className="relative inline-flex items-center gap-2 rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium text-charcoal hover:border-forest-200 hover:bg-sage-50 transition"
+                className="relative inline-flex items-center gap-2 rounded-lg border border-caramel/40 bg-sand px-3 py-1.5 text-xs font-semibold text-cocoa hover:bg-caramel hover:text-cream transition group"
                 aria-label="Open shopping cart"
               >
-                <ShoppingBag className="h-4 w-4 text-forest-800" />
+                <ShoppingBag className="h-4 w-4 text-cocoa group-hover:text-gold transition-colors" />
                 <span className="hidden sm:inline tabular-nums">
                   {cart && cart.item_count > 0 ? `₹${cart.total}` : "Cart"}
                 </span>
@@ -101,7 +102,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       key={cart.item_count}
                       initial={{ scale: 0.7 }}
                       animate={{ scale: 1 }}
-                      className="flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-tangerine-500 px-1 text-[10px] font-bold text-white tabular-nums"
+                      className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-terracotta px-1 text-[10px] font-bold text-cream tabular-nums shadow-sm"
                     >
                       {cart.item_count}
                     </motion.span>
@@ -112,7 +113,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <Link
                 to="/profile"
                 title={user.name}
-                className="hidden sm:flex h-8 w-8 items-center justify-center rounded-full bg-forest-800 text-[11px] font-semibold text-white hover:bg-forest-700 transition"
+                className="hidden sm:flex h-8 w-8 items-center justify-center rounded-full bg-cocoa border border-gold/50 text-[11px] font-bold text-cream hover:bg-caramel transition"
               >
                 {initials}
               </Link>
@@ -125,7 +126,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 }}
                 title="Sign out"
                 aria-label="Sign out"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-charcoal-500 hover:bg-sage-100 hover:text-charcoal transition"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-cocoa hover:bg-caramel/20 hover:text-espresso transition"
               >
                 <LogOut className="h-4 w-4" />
               </button>
@@ -136,10 +137,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
       <main className="flex-1">{children}</main>
 
-      {/* Mobile Bottom Nav */}
+      {/* Mobile Bottom Navigation: Espresso bar with Gold/Terracotta active state */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden sticky bottom-0 z-30 border-t border-border bg-white/95 backdrop-blur flex justify-around py-2"
+        className="md:hidden sticky bottom-0 z-30 border-t border-caramel/40 bg-espresso flex justify-around py-2"
       >
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
           const active = location.pathname.startsWith(to);
@@ -147,8 +148,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             <Link
               key={to}
               to={to}
-              className={`flex flex-col items-center gap-0.5 text-[10px] font-medium px-3 py-1 rounded-lg ${
-                active ? "text-forest-800 bg-sage-100" : "text-charcoal-500"
+              className={`flex flex-col items-center gap-0.5 text-[10px] font-semibold px-3 py-1 rounded-lg transition ${
+                active ? "text-cream bg-caramel" : "text-sand/80"
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -158,7 +159,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         })}
       </nav>
 
-      {/* Accessible Slide-Over Cart Drawer */}
+      {/* Slide-Over Cart Drawer */}
       <AnimatePresence>
         {cartDrawerOpen && (
           <div className="fixed inset-0 z-50 flex justify-end">
@@ -167,24 +168,24 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setCartDrawerOpen(false)}
-              className="absolute inset-0 bg-forest-900/35 backdrop-blur-[2px]"
+              className="absolute inset-0 bg-espresso-950/60 backdrop-blur-[2px]"
             />
             <motion.aside
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", stiffness: 360, damping: 34 }}
-              className="relative w-full max-w-sm bg-white h-full shadow-modal flex flex-col border-l border-border"
+              className="relative w-full max-w-sm bg-sand h-full shadow-modal flex flex-col border-l border-caramel/40"
             >
-              <div className="flex items-center justify-between px-5 py-3 border-b border-border bg-ivory">
-                <span className="text-xs font-semibold uppercase tracking-wider text-charcoal-500">
-                  Bag
+              <div className="flex items-center justify-between px-5 py-3 bg-cocoa text-cream border-b border-caramel/40">
+                <span className="text-xs font-bold uppercase tracking-wider text-gold">
+                  Your bag
                 </span>
                 <button
                   type="button"
                   onClick={() => setCartDrawerOpen(false)}
                   aria-label="Close cart drawer"
-                  className="p-1.5 rounded-lg text-charcoal-500 hover:bg-sage-100 hover:text-charcoal"
+                  className="p-1.5 rounded-lg text-sand hover:bg-caramel hover:text-cream"
                 >
                   <X className="h-4 w-4" />
                 </button>

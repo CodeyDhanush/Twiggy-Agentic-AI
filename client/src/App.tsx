@@ -18,7 +18,7 @@ const Protected: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-ivory text-sm text-charcoal-500">
+      <div className="min-h-screen flex items-center justify-center texture-cocoa text-sm font-semibold text-gold">
         Loading Twiggy Genie...
       </div>
     );

@@ -38,29 +38,29 @@ export const ToolTraceCard: React.FC<{ trace: ToolTrace }> = ({ trace }) => {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
           trace.isError
-            ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+            ? "border-[#8E2A1E]/40 bg-[#8E2A1E]/12 text-[#7D241C] hover:bg-[#8E2A1E]/20"
             : trace.pending
-              ? "border-forest-200 bg-sage-50 text-forest-800"
-              : "border-border bg-white text-charcoal-600 hover:border-forest-200 hover:text-charcoal"
+              ? "border-caramel/40 bg-peach/70 text-cocoa"
+              : "border-olive/50 bg-olive/25 text-espresso hover:bg-olive/40"
         }`}
       >
         {trace.pending ? (
-          <Loader2 className="h-3 w-3 animate-spin text-forest-800 shrink-0" />
+          <Loader2 className="h-3 w-3 animate-spin text-terracotta shrink-0" />
         ) : trace.isError ? (
-          <AlertCircle className="h-3 w-3 text-red-600 shrink-0" />
+          <AlertCircle className="h-3 w-3 text-[#7D241C] shrink-0" />
         ) : (
-          <CheckCircle2 className="h-3 w-3 text-forest-600 shrink-0" />
+          <CheckCircle2 className="h-3 w-3 text-cocoa shrink-0" />
         )}
         <span>{label}</span>
         {trace.latencyMs !== undefined && (
-          <span className="font-mono text-[10px] text-charcoal-500/80 tabular-nums">
+          <span className="font-mono text-[10px] text-espresso-600 tabular-nums">
             {trace.latencyMs}ms
           </span>
         )}
         <ChevronDown
-          className={`h-3 w-3 text-charcoal-500 transition-transform duration-200 ${
+          className={`h-3 w-3 text-cocoa/80 transition-transform duration-200 ${
             open ? "rotate-180" : ""
           }`}
         />
@@ -75,21 +75,21 @@ export const ToolTraceCard: React.FC<{ trace: ToolTrace }> = ({ trace }) => {
             transition={{ duration: 0.18 }}
             className="overflow-hidden"
           >
-            <div className="mt-2 w-full max-w-xl rounded-xl border border-border bg-white p-3.5 shadow-surface space-y-2.5">
-              <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-charcoal-500">
+            <div className="mt-2 w-full max-w-xl rounded-xl border border-caramel/35 bg-cream p-3.5 shadow-surface space-y-2.5">
+              <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-caramel">
                 <span>MCP Tool Activity</span>
-                <span className="font-mono text-forest-800">{trace.tool}</span>
+                <span className="font-mono text-cocoa">{trace.tool}</span>
               </div>
               <div>
-                <p className="text-[10px] font-medium text-charcoal-500 mb-1">Parameters</p>
-                <pre className="overflow-x-auto rounded-lg bg-forest-900 p-2.5 font-mono text-[11px] text-sage-100">
+                <p className="text-[10px] font-semibold text-espresso-600 mb-1">Parameters</p>
+                <pre className="overflow-x-auto rounded-lg bg-espresso p-2.5 font-mono text-[11px] text-sand">
                   {JSON.stringify(sanitizeForDisplay(trace.args), null, 2)}
                 </pre>
               </div>
               {trace.result !== undefined && (
                 <div>
-                  <p className="text-[10px] font-medium text-charcoal-500 mb-1">Response</p>
-                  <pre className="max-h-48 overflow-auto rounded-lg bg-ivory border border-border p-2.5 font-mono text-[11px] text-charcoal">
+                  <p className="text-[10px] font-semibold text-espresso-600 mb-1">Response</p>
+                  <pre className="max-h-48 overflow-auto rounded-lg bg-sand-light border border-border p-2.5 font-mono text-[11px] text-espresso">
                     {JSON.stringify(sanitizeForDisplay(trace.result), null, 2)}
                   </pre>
                 </div>
