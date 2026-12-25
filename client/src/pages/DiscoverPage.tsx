@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ChevronDown, Compass, Search, Sparkles } from "lucide-react";
+import { Compass, Search, Sparkles } from "lucide-react";
 import { RestaurantCard } from "../components/RestaurantCard";
-import { Button, EmptyState, LoadingSkeleton } from "../components/ui/Primitives";
+import { Button, EmptyState, LoadingSkeleton, Select } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import type { Restaurant } from "../types";
@@ -86,22 +86,17 @@ export const DiscoverPage: React.FC = () => {
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <div className="relative">
-              <select
-                aria-label="Filter by city"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="h-11 appearance-none rounded-xl border border-border bg-ivory pl-3.5 pr-8 py-0 leading-[2.75rem] text-xs font-medium text-charcoal focus:border-forest-800 focus:outline-none"
-              >
-                <option value="">All cities</option>
-                {cities.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none h-3.5 w-3.5 text-charcoal-500 absolute right-2.5 top-1/2 -translate-y-1/2" />
-            </div>
+            <Select
+              ariaLabel="Filter by city"
+              size="sm"
+              className="min-w-[126px]"
+              value={city}
+              onChange={setCity}
+              options={[
+                { value: "", label: "All cities" },
+                ...cities.map((c) => ({ value: c, label: c })),
+              ]}
+            />
             <input
               type="number"
               aria-label="Maximum dish price"
@@ -110,34 +105,32 @@ export const DiscoverPage: React.FC = () => {
               onChange={(e) => setMaxPrice(e.target.value)}
               className="h-11 w-24 rounded-xl border border-border bg-ivory px-3 text-xs font-medium text-charcoal focus:border-forest-800 focus:outline-none"
             />
-            <div className="relative">
-              <select
-                aria-label="Minimum rating"
-                value={minRating}
-                onChange={(e) => setMinRating(e.target.value)}
-                className="h-11 appearance-none rounded-xl border border-border bg-ivory pl-3.5 pr-8 py-0 leading-[2.75rem] text-xs font-medium text-charcoal focus:border-forest-800 focus:outline-none"
-              >
-                <option value="">Any rating</option>
-                <option value="3.5">3.5+ rating</option>
-                <option value="4.0">4.0+ rating</option>
-                <option value="4.5">4.5+ rating</option>
-              </select>
-              <ChevronDown className="pointer-events-none h-3.5 w-3.5 text-charcoal-500 absolute right-2.5 top-1/2 -translate-y-1/2" />
-            </div>
-            <div className="relative">
-              <select
-                aria-label="Maximum delivery ETA"
-                value={maxEta}
-                onChange={(e) => setMaxEta(e.target.value)}
-                className="h-11 appearance-none rounded-xl border border-border bg-ivory pl-3.5 pr-8 py-0 leading-[2.75rem] text-xs font-medium text-charcoal focus:border-forest-800 focus:outline-none"
-              >
-                <option value="">Any ETA</option>
-                <option value="30">Under 30 min</option>
-                <option value="45">Under 45 min</option>
-                <option value="60">Under 60 min</option>
-              </select>
-              <ChevronDown className="pointer-events-none h-3.5 w-3.5 text-charcoal-500 absolute right-2.5 top-1/2 -translate-y-1/2" />
-            </div>
+            <Select
+              ariaLabel="Minimum rating"
+              size="sm"
+              className="min-w-[122px]"
+              value={minRating}
+              onChange={setMinRating}
+              options={[
+                { value: "", label: "Any rating" },
+                { value: "3.5", label: "3.5+ rating" },
+                { value: "4.0", label: "4.0+ rating" },
+                { value: "4.5", label: "4.5+ rating" },
+              ]}
+            />
+            <Select
+              ariaLabel="Maximum delivery ETA"
+              size="sm"
+              className="min-w-[126px]"
+              value={maxEta}
+              onChange={setMaxEta}
+              options={[
+                { value: "", label: "Any ETA" },
+                { value: "30", label: "Under 30 min" },
+                { value: "45", label: "Under 45 min" },
+                { value: "60", label: "Under 60 min" },
+              ]}
+            />
           </div>
         </div>
 

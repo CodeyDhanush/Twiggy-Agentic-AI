@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { CheckCircle2, ChevronDown, ShieldCheck } from "lucide-react";
+import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { TurnstileWidget } from "../components/TurnstileWidget";
 import { BrandLogo } from "../components/ui/BrandLogo";
-import { Button, FoodImage, Input } from "../components/ui/Primitives";
+import { Button, FoodImage, Input, Select } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import { FOOD_PHOTOS } from "../lib/foodMedia";
@@ -417,26 +417,13 @@ export const RegisterPage: React.FC = () => {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
-              <div className="space-y-1.5">
-                <label htmlFor="reg-city" className="block text-xs font-medium text-charcoal-600">
-                  City
-                </label>
-                <div className="relative">
-                  <select
-                    id="reg-city"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="w-full h-10 appearance-none rounded-[10px] border border-border bg-white pl-3.5 pr-9 py-0 leading-[2.5rem] text-sm text-charcoal focus:border-forest-800 focus:outline-none focus:ring-2 focus:ring-forest-100"
-                  >
-                    {CITIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="pointer-events-none h-4 w-4 text-charcoal-500 absolute right-3 top-1/2 -translate-y-1/2" />
-                </div>
-              </div>
+              <Select
+                id="reg-city"
+                label="City"
+                value={city}
+                onChange={setCity}
+                options={CITIES.map((c) => ({ value: c, label: c }))}
+              />
             </div>
 
             <div className="grid sm:grid-cols-2 gap-3.5">

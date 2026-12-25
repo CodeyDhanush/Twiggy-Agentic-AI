@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, type HTMLMotionProps } from "framer-motion";
-import { Loader2, X } from "lucide-react";
+import { Check, ChevronDown, Loader2, X } from "lucide-react";
 
 /* ==== Button ==== */
 export interface ButtonProps extends HTMLMotionProps<"button"> {
@@ -71,6 +71,111 @@ export const Input: React.FC<InputProps> = ({ label, hint, className = "", id, .
     {hint && <p className="text-[11px] text-charcoal-500">{hint}</p>}
   </div>
 );
+
+/* ==== Select (consistent across browsers, no native double chevrons) ==== */
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+export const Select: React.FC<{
+  id?: string;
+  label?: string;
+  ariaLabel?: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: SelectOption[];
+  size?: "sm" | "md";
+  className?: string;
+}> = ({ id, label, ariaLabel, value, onChange, options, size = "md", className = "" }) => {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const selected = options.find((o) => o.value === value) ?? options[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const triggerSize =
+    size === "sm"
+      ? "h-11 rounded-xl px-3.5 text-xs bg-ivory"
+      : "h-10 rounded-[10px] px-3.5 text-sm bg-white";
+
+  return (
+    <div ref={rootRef} className={`relative ${label ? "space-y-1.5" : ""} ${className}`}>
+      {label && (
+        <label htmlFor={id} className="block text-xs font-medium text-charcoal-600">
+          {label}
+        </label>
+      )}
+      <button
+        id={id}
+        type="button"
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={`flex w-full items-center justify-between gap-2 border border-border font-medium text-charcoal transition focus:border-forest-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest-100 ${triggerSize}`}
+      >
+        <span className="truncate">{selected?.label ?? ""}</span>
+        <ChevronDown
+          className={`h-3.5 w-3.5 shrink-0 text-charcoal-500 transition-transform duration-150 ${
+            open ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.ul
+            role="listbox"
+            initial={{ opacity: 0, y: 4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 4, scale: 0.98 }}
+            transition={{ duration: 0.14 }}
+            className="absolute left-0 right-0 z-40 mt-1.5 min-w-[140px] max-h-60 overflow-y-auto rounded-xl border border-border bg-white p-1 shadow-elevated"
+          >
+            {options.map((opt) => {
+              const active = opt.value === value;
+              return (
+                <li key={opt.value} role="option" aria-selected={active}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChange(opt.value);
+                      setOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition ${
+                      size === "sm" ? "text-xs" : "text-sm"
+                    } ${
+                      active
+                        ? "bg-sage-100 font-semibold text-forest-800"
+                        : "text-charcoal hover:bg-ivory"
+                    }`}
+                  >
+                    <span className="truncate">{opt.label}</span>
+                    {active && <Check className="h-3.5 w-3.5 shrink-0 text-forest-800" />}
+                  </button>
+                </li>
+              );
+            })}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
 
 /* ==== FoodImage with skeleton & fallback ==== */
 export const FoodImage: React.FC<{

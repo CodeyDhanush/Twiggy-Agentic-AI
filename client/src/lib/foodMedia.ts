@@ -22,7 +22,7 @@ export const FOOD_PHOTOS = {
   chinese:
     "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=900&q=80",
   streetFood:
-    "https://images.unsplash.com/photo-1601050690597-df0568f79050?auto=format&fit=crop&w=900&q=80",
+    "https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=900&q=80",
   desserts:
     "https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=900&q=80",
   healthy:
