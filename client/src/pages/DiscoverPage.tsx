@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Compass, Search, Sparkles } from "lucide-react";
+import { ChevronDown, Compass, Search, Sparkles } from "lucide-react";
 import { RestaurantCard } from "../components/RestaurantCard";
 import { Button, EmptyState, LoadingSkeleton } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
@@ -86,19 +86,22 @@ export const DiscoverPage: React.FC = () => {
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <select
-              aria-label="Filter by city"
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              className="h-11 rounded-xl border border-border bg-ivory px-3.5 text-xs font-medium text-charcoal focus:border-forest-800 focus:outline-none"
-            >
-              <option value="">All cities</option>
-              {cities.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                aria-label="Filter by city"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className="h-11 appearance-none rounded-xl border border-border bg-ivory pl-3.5 pr-8 py-0 leading-[2.75rem] text-xs font-medium text-charcoal focus:border-forest-800 focus:outline-none"
+              >
+                <option value="">All cities</option>
+                {cities.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none h-3.5 w-3.5 text-charcoal-500 absolute right-2.5 top-1/2 -translate-y-1/2" />
+            </div>
             <input
               type="number"
               aria-label="Maximum dish price"
@@ -107,34 +110,40 @@ export const DiscoverPage: React.FC = () => {
               onChange={(e) => setMaxPrice(e.target.value)}
               className="h-11 w-24 rounded-xl border border-border bg-ivory px-3 text-xs font-medium text-charcoal focus:border-forest-800 focus:outline-none"
             />
-            <select
-              aria-label="Minimum rating"
-              value={minRating}
-              onChange={(e) => setMinRating(e.target.value)}
-              className="h-11 rounded-xl border border-border bg-ivory px-3 text-xs font-medium text-charcoal focus:border-forest-800 focus:outline-none"
-            >
-              <option value="">Any rating</option>
-              <option value="3.5">3.5+ rating</option>
-              <option value="4.0">4.0+ rating</option>
-              <option value="4.5">4.5+ rating</option>
-            </select>
-            <select
-              aria-label="Maximum delivery ETA"
-              value={maxEta}
-              onChange={(e) => setMaxEta(e.target.value)}
-              className="h-11 rounded-xl border border-border bg-ivory px-3 text-xs font-medium text-charcoal focus:border-forest-800 focus:outline-none"
-            >
-              <option value="">Any ETA</option>
-              <option value="30">Under 30 min</option>
-              <option value="45">Under 45 min</option>
-              <option value="60">Under 60 min</option>
-            </select>
+            <div className="relative">
+              <select
+                aria-label="Minimum rating"
+                value={minRating}
+                onChange={(e) => setMinRating(e.target.value)}
+                className="h-11 appearance-none rounded-xl border border-border bg-ivory pl-3.5 pr-8 py-0 leading-[2.75rem] text-xs font-medium text-charcoal focus:border-forest-800 focus:outline-none"
+              >
+                <option value="">Any rating</option>
+                <option value="3.5">3.5+ rating</option>
+                <option value="4.0">4.0+ rating</option>
+                <option value="4.5">4.5+ rating</option>
+              </select>
+              <ChevronDown className="pointer-events-none h-3.5 w-3.5 text-charcoal-500 absolute right-2.5 top-1/2 -translate-y-1/2" />
+            </div>
+            <div className="relative">
+              <select
+                aria-label="Maximum delivery ETA"
+                value={maxEta}
+                onChange={(e) => setMaxEta(e.target.value)}
+                className="h-11 appearance-none rounded-xl border border-border bg-ivory pl-3.5 pr-8 py-0 leading-[2.75rem] text-xs font-medium text-charcoal focus:border-forest-800 focus:outline-none"
+              >
+                <option value="">Any ETA</option>
+                <option value="30">Under 30 min</option>
+                <option value="45">Under 45 min</option>
+                <option value="60">Under 60 min</option>
+              </select>
+              <ChevronDown className="pointer-events-none h-3.5 w-3.5 text-charcoal-500 absolute right-2.5 top-1/2 -translate-y-1/2" />
+            </div>
           </div>
         </div>
 
         {/* Quick Chips Row */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setCuisine("")}

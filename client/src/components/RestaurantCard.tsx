@@ -29,6 +29,7 @@ export const RestaurantCard: React.FC<{ restaurant: Restaurant; index?: number }
             src={media.url}
             alt={r.name}
             fallbackColor={media.fallbackColor}
+            eager={index < 9}
             className={`h-full w-full transition-transform duration-500 group-hover:scale-105 ${
               r.is_open ? "" : "grayscale opacity-75"
             }`}

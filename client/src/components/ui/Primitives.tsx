@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, type HTMLMotionProps } from "framer-motion";
 import { Loader2, X } from "lucide-react";
 
@@ -78,23 +78,43 @@ export const FoodImage: React.FC<{
   alt: string;
   fallbackColor?: string;
   className?: string;
-}> = ({ src, alt, fallbackColor = "#E8EFE7", className = "" }) => {
+  eager?: boolean;
+}> = ({ src, alt, fallbackColor = "#E8EFE7", className = "", eager = false }) => {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    setFailed(false);
+    if (!src) {
+      setLoaded(false);
+      return;
+    }
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
+  }, [src]);
+
+  const showFallback = !src || failed;
 
   return (
     <div className={`relative overflow-hidden ${className}`} style={{ backgroundColor: fallbackColor }}>
-      {!loaded && !failed && (
+      {!loaded && !showFallback && (
         <div className="absolute inset-0 bg-gradient-to-r from-black/[0.03] via-black/[0.07] to-black/[0.03] animate-pulse" />
       )}
-      {!failed ? (
+      {!showFallback ? (
         <img
+          ref={imgRef}
           src={src}
           alt={alt}
-          loading="lazy"
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
           onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
-          className={`h-full w-full object-cover transition-all duration-500 ${
+          className={`h-full w-full object-cover transition-opacity duration-300 ${
             loaded ? "opacity-100" : "opacity-0"
           }`}
         />

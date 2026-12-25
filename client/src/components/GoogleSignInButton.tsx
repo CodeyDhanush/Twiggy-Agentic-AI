@@ -52,12 +52,13 @@ export const GoogleSignInButton: React.FC<Props> = ({
           if (res?.credential) callbackRef.current(res.credential);
         },
       });
+      const maxWidth = Math.min(320, Math.max(220, containerRef.current.clientWidth || 280));
       window.google.accounts.id.renderButton(containerRef.current, {
         theme: "outline",
         size: "large",
         text,
         shape: "pill",
-        width: 320,
+        width: maxWidth,
       });
     };
 
@@ -80,5 +81,5 @@ export const GoogleSignInButton: React.FC<Props> = ({
     };
   }, [clientId, text]);
 
-  return <div ref={containerRef} className="flex justify-center min-h-[40px]" />;
+  return <div ref={containerRef} className="w-full max-w-full overflow-hidden flex justify-center min-h-[40px]" />;
 };

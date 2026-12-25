@@ -99,6 +99,7 @@ export const LandingPage: React.FC = () => {
               <FoodImage
                 src={FOOD_PHOTOS.heroSpread}
                 alt="Curated Indian meal spread"
+                eager
                 className="h-full w-full"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-forest-900/75 via-transparent to-transparent" />
@@ -113,10 +114,10 @@ export const LandingPage: React.FC = () => {
               </div>
             </div>
             <div className="col-span-4 rounded-2xl overflow-hidden border border-border shadow-surface aspect-square">
-              <FoodImage src={FOOD_PHOTOS.dosa} alt="Masala dosa" className="h-full w-full" />
+              <FoodImage src={FOOD_PHOTOS.dosa} alt="Masala dosa" eager className="h-full w-full" />
             </div>
             <div className="col-span-4 rounded-2xl overflow-hidden border border-border shadow-surface aspect-square">
-              <FoodImage src={FOOD_PHOTOS.paneer} alt="Paneer curry" className="h-full w-full" />
+              <FoodImage src={FOOD_PHOTOS.paneer} alt="Paneer curry" eager className="h-full w-full" />
             </div>
             <div className="col-span-12 rounded-2xl bg-white border border-border p-4 shadow-surface flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">

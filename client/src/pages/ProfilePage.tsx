@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Save, Share2, Sparkles } from "lucide-react";
+import { ChevronDown, Save, Share2, Sparkles } from "lucide-react";
 import { Button, Input, ToastNotification } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
@@ -97,18 +97,21 @@ export const ProfilePage: React.FC = () => {
               <label htmlFor="prof-city" className="block text-xs font-medium text-charcoal-600">
                 City
               </label>
-              <select
-                id="prof-city"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="w-full h-10 rounded-[10px] border border-border bg-white px-3 text-sm text-charcoal focus:border-forest-800 focus:outline-none focus:ring-2 focus:ring-forest-100"
-              >
-                {CITIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="prof-city"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  className="w-full h-10 appearance-none rounded-[10px] border border-border bg-white pl-3.5 pr-9 py-0 leading-[2.5rem] text-sm text-charcoal focus:border-forest-800 focus:outline-none focus:ring-2 focus:ring-forest-100"
+                >
+                  {CITIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none h-4 w-4 text-charcoal-500 absolute right-3 top-1/2 -translate-y-1/2" />
+              </div>
             </div>
           </div>
 

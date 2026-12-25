@@ -377,7 +377,7 @@ export const GenieDashboardPage: React.FC = () => {
   );
 
   return (
-    <div className="mx-auto max-w-[1600px] h-[calc(100vh-4rem)] grid grid-cols-1 lg:grid-cols-[270px_1fr_340px]">
+    <div className="mx-auto max-w-[1600px] h-[calc(100dvh-4rem-3.75rem)] md:h-[calc(100dvh-4rem)] grid grid-cols-1 lg:grid-cols-[270px_1fr_340px]">
       <ToastNotification message={toast?.msg ?? null} tone={toast?.tone} />
 
       {/* Left Sidebar: Conversations & Profile */}
