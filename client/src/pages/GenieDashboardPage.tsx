@@ -29,6 +29,7 @@ import { FoodImage, ToastNotification } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
 import { useVoiceOrdering } from "../hooks/useVoiceOrdering";
 import { api, streamGenieChat } from "../lib/api";
+import { extractMessageDishes, type InlineDishRec } from "../lib/extractMessageDishes";
 import { getDishPhoto } from "../lib/foodMedia";
 import { VOICE_LANGUAGES, type VoiceLanguage } from "../lib/voiceSession";
 import type { ChatMessage, ConversationSummary, ToolTrace } from "../types";
@@ -71,69 +72,6 @@ const PROMPT_CARDS = [
     subCls: "text-espresso-600",
   },
 ];
-
-interface InlineDishRec {
-  id: string;
-  name: string;
-  price: number;
-  spice_level: number;
-  veg_type: string;
-  jain_friendly: boolean;
-  restaurantId: string;
-  restaurantName: string;
-  cuisine: string;
-  rating: number;
-  eta?: number;
-}
-
-function extractRecommendations(toolCalls?: ToolTrace[]): InlineDishRec[] {
-  if (!toolCalls) return [];
-  const seen = new Set<string>();
-  const out: InlineDishRec[] = [];
-
-  for (const t of toolCalls) {
-    if (t.tool !== "search_restaurants" || t.isError || !t.result || typeof t.result !== "object") {
-      continue;
-    }
-    const data = t.result as {
-      restaurants?: Array<{
-        id: string;
-        name: string;
-        cuisine: string;
-        rating: number;
-        estimated_eta_minutes?: number;
-        sample_dishes?: Array<{
-          id: string;
-          name: string;
-          price: number;
-          spice_level: number;
-          veg_type: string;
-          jain_friendly: boolean;
-        }>;
-      }>;
-    };
-    for (const r of data.restaurants ?? []) {
-      const top = r.sample_dishes?.[0];
-      if (!top || seen.has(top.id)) continue;
-      seen.add(top.id);
-      out.push({
-        id: top.id,
-        name: top.name,
-        price: top.price,
-        spice_level: top.spice_level,
-        veg_type: top.veg_type,
-        jain_friendly: top.jain_friendly,
-        restaurantId: r.id,
-        restaurantName: r.name,
-        cuisine: r.cuisine,
-        rating: r.rating,
-        eta: r.estimated_eta_minutes,
-      });
-      if (out.length >= 4) return out;
-    }
-  }
-  return out;
-}
 
 function renderFormattedText(text: string): React.ReactNode {
   const lines = text.split("\n");
@@ -590,7 +528,8 @@ export const GenieDashboardPage: React.FC = () => {
 
             <AnimatePresence initial={false}>
               {messages.map((m) => {
-                const recs = m.role === "ASSISTANT" ? extractRecommendations(m.toolCalls) : [];
+                const recs =
+                  m.role === "ASSISTANT" ? extractMessageDishes(m.toolCalls, m.content) : [];
                 return (
                   <motion.div
                     key={m.id}
@@ -641,7 +580,7 @@ export const GenieDashboardPage: React.FC = () => {
                       </div>
 
                       {recs.length > 0 && (
-                        <div className="grid sm:grid-cols-2 gap-2.5 pt-1">
+                        <div className={`grid gap-2.5 pt-1 ${recs.length > 1 ? "sm:grid-cols-2" : "max-w-sm"}`}>
                           {recs.map((dish) => {
                             const media = getDishPhoto(dish.name, dish.cuisine, dish.id);
                             return (
@@ -663,18 +602,26 @@ export const GenieDashboardPage: React.FC = () => {
                                         {dish.name}
                                       </p>
                                     </div>
-                                    <Link
-                                      to={`/restaurants/${dish.restaurantId}`}
-                                      className="text-[11px] font-medium text-caramel hover:text-terracotta truncate block mt-0.5"
-                                    >
-                                      {dish.restaurantName}
-                                    </Link>
+                                    {dish.restaurantId ? (
+                                      <Link
+                                        to={`/restaurants/${dish.restaurantId}`}
+                                        className="text-[11px] font-medium text-caramel hover:text-terracotta truncate block mt-0.5"
+                                      >
+                                        {dish.restaurantName}
+                                      </Link>
+                                    ) : (
+                                      <p className="text-[11px] font-medium text-caramel truncate mt-0.5">
+                                        {dish.restaurantName}
+                                      </p>
+                                    )}
                                     <div className="mt-0.5 flex items-center gap-2 text-[10px] text-espresso-600 tabular-nums">
-                                      <span className="inline-flex items-center gap-0.5 font-semibold">
-                                        <Star className="h-2.5 w-2.5 fill-gold text-gold" />
-                                        {dish.rating}
-                                      </span>
-                                      {dish.eta && (
+                                      {dish.rating !== undefined && (
+                                        <span className="inline-flex items-center gap-0.5 font-semibold">
+                                          <Star className="h-2.5 w-2.5 fill-gold text-gold" />
+                                          {dish.rating}
+                                        </span>
+                                      )}
+                                      {dish.eta !== undefined && (
                                         <span className="inline-flex items-center gap-0.5">
                                           <Clock className="h-2.5 w-2.5 text-olive-800" /> {dish.eta}m
                                         </span>
@@ -684,16 +631,27 @@ export const GenieDashboardPage: React.FC = () => {
                                   <div className="flex items-center justify-between pt-1">
                                     <span className="text-xs font-bold text-cocoa tabular-nums">
                                       ₹{dish.price}
+                                      {dish.fromAction && dish.quantity && dish.quantity > 1 && (
+                                        <span className="ml-1 text-[10px] font-medium text-espresso-600">
+                                          (₹{dish.unitPrice} × {dish.quantity})
+                                        </span>
+                                      )}
                                     </span>
-                                    <button
-                                      type="button"
-                                      disabled={addingDishId === dish.id}
-                                      onClick={() => void quickAddDish(dish)}
-                                      className="inline-flex items-center gap-1 rounded-lg bg-terracotta px-2.5 py-1 text-[11px] font-bold text-cream hover:bg-terracotta-600 disabled:opacity-50 transition"
-                                    >
-                                      <Plus className="h-3 w-3" />
-                                      {addingDishId === dish.id ? "..." : "Add"}
-                                    </button>
+                                    {dish.showAddButton ? (
+                                      <button
+                                        type="button"
+                                        disabled={addingDishId === dish.id}
+                                        onClick={() => void quickAddDish(dish)}
+                                        className="inline-flex items-center gap-1 rounded-lg bg-terracotta px-2.5 py-1 text-[11px] font-bold text-cream hover:bg-terracotta-600 disabled:opacity-50 transition"
+                                      >
+                                        <Plus className="h-3 w-3" />
+                                        {addingDishId === dish.id ? "..." : "Add"}
+                                      </button>
+                                    ) : (
+                                      <span className="rounded-md bg-cocoa px-2 py-0.5 text-[10px] font-bold text-gold tabular-nums">
+                                        {dish.quantity ?? 1}×
+                                      </span>
+                                    )}
                                   </div>
                                 </div>
                               </div>
