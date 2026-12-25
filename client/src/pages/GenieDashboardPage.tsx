@@ -30,7 +30,7 @@ import { useAuth } from "../context/AuthContext";
 import { useVoiceOrdering } from "../hooks/useVoiceOrdering";
 import { api, streamGenieChat } from "../lib/api";
 import { extractMessageDishes, type InlineDishRec } from "../lib/extractMessageDishes";
-import { getDishPhoto } from "../lib/foodMedia";
+import { assignUniqueDishPhotos, getDishPhoto } from "../lib/foodMedia";
 import { VOICE_LANGUAGES, type VoiceLanguage } from "../lib/voiceSession";
 import type { ChatMessage, ConversationSummary, ToolTrace } from "../types";
 
@@ -530,6 +530,7 @@ export const GenieDashboardPage: React.FC = () => {
               {messages.map((m) => {
                 const recs =
                   m.role === "ASSISTANT" ? extractMessageDishes(m.toolCalls, m.content) : [];
+                const uniquePhotos = recs.length > 0 ? assignUniqueDishPhotos(recs) : null;
                 return (
                   <motion.div
                     key={m.id}
@@ -582,7 +583,9 @@ export const GenieDashboardPage: React.FC = () => {
                       {recs.length > 0 && (
                         <div className={`grid gap-2.5 pt-1 ${recs.length > 1 ? "sm:grid-cols-2" : "max-w-sm"}`}>
                           {recs.map((dish) => {
-                            const media = getDishPhoto(dish.name, dish.cuisine, dish.id);
+                            const media =
+                              uniquePhotos?.get(dish.id) ??
+                              getDishPhoto(dish.name, dish.cuisine, dish.id);
                             return (
                               <div
                                 key={dish.id}

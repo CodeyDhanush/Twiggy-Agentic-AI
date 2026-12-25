@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractMessageDishes } from "../src/lib/extractMessageDishes";
+import { assignUniqueDishPhotos } from "../src/lib/foodMedia";
 import type { ToolTrace } from "../src/types";
 
 const searchTrace: ToolTrace = {
@@ -220,5 +221,53 @@ describe("extractMessageDishes — exact MCP item matching (no extra dishes)", (
     const dishes = extractMessageDishes([searchTrace], reply);
     expect(dishes).toHaveLength(3);
     expect(dishes.map((d) => d.restaurantId)).toEqual(["R001", "R002", "R003"]);
+  });
+
+  it("collapses duplicate (restaurant_id, dish_name) catalog entries so 6 items NEVER render as 12 cards", () => {
+    const dupCatalogTrace: ToolTrace = {
+      tool: "search_restaurants",
+      args: { cuisine: "Biryani" },
+      result: {
+        restaurants: Array.from({ length: 6 }, (_, i) => ({
+          id: `R10${i}`,
+          name: `Kitchen ${i + 1}`,
+          cuisine: "Biryani",
+          rating: 4.5,
+          estimated_eta_minutes: 25,
+          // Exact duplicate dish name with DIFFERENT dish IDs at the same restaurant!
+          sample_dishes: [
+            { id: `D${i}001`, name: `Special Dish ${i + 1}`, price: 220 },
+            { id: `D${i}002`, name: `Special Dish ${i + 1}`, price: 220 },
+          ],
+        })),
+      },
+    };
+    const reply = [
+      "1. Kitchen 1 - Special Dish 1",
+      "2. Kitchen 2 - Special Dish 2",
+      "3. Kitchen 3 - Special Dish 3",
+      "4. Kitchen 4 - Special Dish 4",
+      "5. Kitchen 5 - Special Dish 5",
+      "6. Kitchen 6 - Special Dish 6",
+    ].join("\n");
+
+    const dishes = extractMessageDishes([dupCatalogTrace], reply);
+    expect(dishes).toHaveLength(6);
+
+    // Every single one of the 6 cards gets a UNIQUE photo URL!
+    const photoMap = assignUniqueDishPhotos(dishes);
+    const urls = dishes.map((d) => photoMap.get(d.id)?.url);
+    expect(new Set(urls).size).toBe(6);
+  });
+
+  it("guarantees unique food images across 6 biryani dishes even within the same cuisine", () => {
+    const sixBiryanis = Array.from({ length: 6 }, (_, i) => ({
+      id: `DB${i}`,
+      name: `Hyderabadi Biryani ${i + 1}`,
+      cuisine: "Biryani",
+    }));
+    const photoMap = assignUniqueDishPhotos(sixBiryanis);
+    const urls = sixBiryanis.map((d) => photoMap.get(d.id)?.url);
+    expect(new Set(urls).size).toBe(6);
   });
 });

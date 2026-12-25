@@ -173,3 +173,71 @@ export function getDishPhoto(name: string, cuisine?: string, seed?: string | num
   }
   return getCuisinePhoto(cuisine, seed ?? name);
 }
+
+const ALL_VERIFIED_FOOD_POOL: FoodPhotoMeta[] = [
+  { url: FOOD_PHOTOS.biryani, alt: "Aromatic Indian biryani", fallbackColor: "#995F2F" },
+  { url: FOOD_PHOTOS.biryani2, alt: "Hyderabadi spiced biryani", fallbackColor: "#78371B" },
+  { url: FOOD_PHOTOS.biryani3, alt: "Royal dum biryani bowl", fallbackColor: "#622B14" },
+  { url: FOOD_PHOTOS.dosa, alt: "Crispy golden masala dosa", fallbackColor: "#995F2F" },
+  { url: FOOD_PHOTOS.southIndian, alt: "Idli vada sambar platter", fallbackColor: "#978F66" },
+  { url: FOOD_PHOTOS.southIndian2, alt: "Classic South Indian breakfast", fallbackColor: "#8B4424" },
+  { url: FOOD_PHOTOS.northIndian, alt: "North Indian curry and naan", fallbackColor: "#78371B" },
+  { url: FOOD_PHOTOS.northIndian2, alt: "Rich spiced masala gravy", fallbackColor: "#622B14" },
+  { url: FOOD_PHOTOS.northIndian3, alt: "Butter masala bowl", fallbackColor: "#995F2F" },
+  { url: FOOD_PHOTOS.paneer, alt: "Creamy paneer curry", fallbackColor: "#8B4424" },
+  { url: FOOD_PHOTOS.streetFood, alt: "Mumbai style pav bhaji", fallbackColor: "#622B14" },
+  { url: FOOD_PHOTOS.streetFood2, alt: "Crispy samosas with chutney", fallbackColor: "#995F2F" },
+  { url: FOOD_PHOTOS.streetFood3, alt: "Indian street food thali", fallbackColor: "#78371B" },
+  { url: FOOD_PHOTOS.thali, alt: "Traditional Indian thali", fallbackColor: "#978F66" },
+  { url: FOOD_PHOTOS.heroSpread, alt: "Curated Indian meal spread", fallbackColor: "#622B14" },
+  { url: FOOD_PHOTOS.chinese, alt: "Wok-tossed Hakka noodles", fallbackColor: "#622B14" },
+  { url: FOOD_PHOTOS.chinese2, alt: "Savory ramen noodle bowl", fallbackColor: "#78371B" },
+  { url: FOOD_PHOTOS.chinese3, alt: "Stir-fried spicy noodles", fallbackColor: "#995F2F" },
+  { url: FOOD_PHOTOS.healthy, alt: "Fresh seasonal grain bowl", fallbackColor: "#7D7652" },
+  { url: FOOD_PHOTOS.healthy2, alt: "Vibrant protein salad bowl", fallbackColor: "#978F66" },
+  { url: FOOD_PHOTOS.healthy3, alt: "Garden harvest meal", fallbackColor: "#645E41" },
+  { url: FOOD_PHOTOS.desserts2, alt: "Artisanal chocolate cake", fallbackColor: "#622B14" },
+  { url: FOOD_PHOTOS.desserts3, alt: "Layered patisserie dessert", fallbackColor: "#995F2F" },
+  { url: FOOD_PHOTOS.desserts, alt: "Glazed sweet pastries", fallbackColor: "#8B4424" },
+  { url: FOOD_PHOTOS.seafood2, alt: "Coastal grilled prawns", fallbackColor: "#645E41" },
+  { url: FOOD_PHOTOS.seafood, alt: "Seaside dining platter", fallbackColor: "#7D7652" },
+  { url: FOOD_PHOTOS.seafood3, alt: "Spiced coastal dumplings", fallbackColor: "#622B14" },
+];
+
+/**
+ * Assigns a guaranteed-UNIQUE verified food photo URL to every card in a list
+ * (up to all 27 verified photos), preferring each dish's own keyword/cuisine pool first
+ * and falling back to unused photos from the cuisine & global verified pools.
+ */
+export function assignUniqueDishPhotos(
+  dishes: ReadonlyArray<{ id: string; name: string; cuisine?: string }>
+): Map<string, FoodPhotoMeta> {
+  const usedUrls = new Set<string>();
+  const assigned = new Map<string, FoodPhotoMeta>();
+
+  dishes.forEach((dish, idx) => {
+    const candidates: FoodPhotoMeta[] = [];
+
+    // 1. Primary dish-keyword match
+    candidates.push(getDishPhoto(dish.name, dish.cuisine, idx));
+
+    // 2. Full cuisine pool
+    const cuisinePool = dish.cuisine ? CUISINE_POOLS[dish.cuisine.trim().toLowerCase()] : undefined;
+    if (cuisinePool) {
+      for (const p of cuisinePool) candidates.push({ ...p, alt: dish.name });
+    }
+
+    // 3. Deterministic rotated global verified pool (guarantees uniqueness across up to 27 items)
+    const offset = stableIndex(dish.id || idx, ALL_VERIFIED_FOOD_POOL.length);
+    for (let i = 0; i < ALL_VERIFIED_FOOD_POOL.length; i++) {
+      const pick = ALL_VERIFIED_FOOD_POOL[(offset + i) % ALL_VERIFIED_FOOD_POOL.length];
+      candidates.push({ ...pick, alt: dish.name });
+    }
+
+    const chosen = candidates.find((c) => !usedUrls.has(c.url)) ?? candidates[0];
+    usedUrls.add(chosen.url);
+    assigned.set(dish.id, chosen);
+  });
+
+  return assigned;
+}
