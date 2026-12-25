@@ -15,6 +15,11 @@ import {
   evaluateDishAndRestaurantPolicy,
 } from "../../src/domain/policy.js";
 import { detectInjectionPatterns, sanitizeUntrustedText } from "../../src/domain/sanitizer.js";
+import {
+  calculateCancellationRefund,
+  parseCancellationEventNote,
+  formatCancellationEventNote,
+} from "../../src/domain/pricing.js";
 import { loadAndValidateDataset } from "../../src/services/dataset.js";
 
 describe("normalizers", () => {
@@ -243,5 +248,37 @@ describe("prompt injection sanitizer & real dataset validation", () => {
     expect(ds.stats.duplicateDishIds).toBe(0);
     expect(ds.stats.csvRestaurantCount).toBe(120);
     expect(ds.stats.csvDishCount).toBe(3000);
+  });
+});
+
+describe("stage-based cancellation fee & refund calculation", () => {
+  it("deducts 5% for PLACED, 15% for ACCEPTED, 40% for PREPARING, and blocks later stages", () => {
+    expect(calculateCancellationRefund(400, "PLACED")).toMatchObject({
+      cancelled_from_status: "PLACED",
+      cancellation_fee_pct: 5,
+      cancellation_fee: 20,
+      refund_amount: 380,
+    });
+    expect(calculateCancellationRefund(400, "ACCEPTED")).toMatchObject({
+      cancelled_from_status: "ACCEPTED",
+      cancellation_fee_pct: 15,
+      cancellation_fee: 60,
+      refund_amount: 340,
+    });
+    expect(calculateCancellationRefund(400, "PREPARING")).toMatchObject({
+      cancelled_from_status: "PREPARING",
+      cancellation_fee_pct: 40,
+      cancellation_fee: 160,
+      refund_amount: 240,
+    });
+    expect(calculateCancellationRefund(400, "OUT_FOR_DELIVERY")).toBeNull();
+    expect(calculateCancellationRefund(400, "DELIVERED")).toBeNull();
+  });
+
+  it("round-trips exact refund metadata through OrderEvent note without schema migration", () => {
+    const refund = calculateCancellationRefund(350, "PREPARING")!;
+    const note = formatCancellationEventNote("Ordered by mistake", refund);
+    const parsed = parseCancellationEventNote(note);
+    expect(parsed).toEqual(refund);
   });
 });

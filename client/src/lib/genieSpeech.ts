@@ -135,9 +135,11 @@ export function buildFollowUp(
     } | null;
     const status =
       result?.status ?? result?.latest_order?.status ?? result?.orders?.[0]?.status ?? "";
-    const cancellable = status === "PLACED" || status === "ACCEPTED";
+    const cancellable =
+      status === "PLACED" || status === "ACCEPTED" || status === "PREPARING";
+    const feePct = status === "PREPARING" ? 40 : status === "ACCEPTED" ? 15 : 5;
     const q = cancellable
-      ? "Would you like to cancel this order, or keep tracking it?"
+      ? `Would you like to cancel this order (${feePct}% fee applies in ${status.toLowerCase()} stage), or keep tracking it?`
       : "Would you like to refresh the status or order something else?";
     return {
       displayQuestion: hasQuestion ? null : q,
@@ -156,7 +158,16 @@ export function buildFollowUp(
   }
 
   if (latest.tool === "cancel_order") {
-    const q = "Your order is cancelled. Would you like to order something else?";
+    const result = latest.result as {
+      refund_amount?: number;
+      cancellation_fee?: number;
+      cancellation_fee_pct?: number;
+    } | null;
+    const refundSummary =
+      result?.refund_amount !== undefined
+        ? ` ₹${result.refund_amount} will be refunded after a ₹${result.cancellation_fee ?? 0} (${result.cancellation_fee_pct ?? 0}%) fee.`
+        : "";
+    const q = `Your order is cancelled.${refundSummary} Would you like to order something else?`;
     return {
       displayQuestion: hasQuestion ? null : q,
       spokenQuestion: hasQuestion ? null : q,

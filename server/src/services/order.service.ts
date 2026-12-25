@@ -8,7 +8,12 @@ import {
   evaluateBudgetPolicy,
   evaluateDishAndRestaurantPolicy,
 } from "../domain/policy.js";
-import { calculateOrderPricing } from "../domain/pricing.js";
+import {
+  calculateCancellationRefund,
+  calculateOrderPricing,
+  formatCancellationEventNote,
+  parseCancellationEventNote,
+} from "../domain/pricing.js";
 import type { AuthenticatedUser } from "../middleware/auth.js";
 
 /**
@@ -419,10 +424,24 @@ export function serializeOrder(order: {
   }[];
   events?: { status: string; note: string; createdAt: Date }[];
 }) {
+  const cancelEvent =
+    order.status === "CANCELLED"
+      ? (order.events ?? []).find((e) => e.status === "CANCELLED")
+      : undefined;
+  const parsedRefund = parseCancellationEventNote(cancelEvent?.note);
+  const cancellationPolicy = calculateCancellationRefund(order.total, order.status);
+
   return {
     order_id: order.id,
     confirmation_id: order.confirmationId,
     status: order.status,
+    cancellable: cancellationPolicy !== null,
+    cancellation_policy: cancellationPolicy,
+    cancelled_from_status: parsedRefund?.cancelled_from_status ?? null,
+    cancellation_fee_pct: parsedRefund?.cancellation_fee_pct ?? null,
+    cancellation_fee: parsedRefund?.cancellation_fee ?? null,
+    refund_amount: parsedRefund?.refund_amount ?? null,
+    refund_note: parsedRefund?.refund_note ?? null,
     restaurant: order.restaurant ?? { id: order.restaurantId },
     items: order.items.map((i) => ({
       dish_id: i.dishId,
@@ -516,11 +535,12 @@ export async function cancelOrder(
   if (order.status === "CANCELLED") {
     throw new AppError(409, "ALREADY_CANCELLED", "This order is already cancelled.");
   }
-  if (!["PLACED", "ACCEPTED"].includes(order.status)) {
+  const refund = calculateCancellationRefund(order.total, order.status);
+  if (!refund) {
     throw new AppError(
       409,
       "CANNOT_CANCEL_ORDER",
-      `Order cannot be cancelled once it is in "${order.status}" status.`
+      `Order cannot be cancelled once it is in "${order.status}" status. Cancellation is allowed during PLACED, ACCEPTED, or PREPARING stages.`
     );
   }
 
@@ -535,7 +555,7 @@ export async function cancelOrder(
       events: {
         create: {
           status: "CANCELLED",
-          note: `Order cancelled: ${reason}`,
+          note: formatCancellationEventNote(reason, refund),
         },
       },
     },
@@ -546,7 +566,14 @@ export async function cancelOrder(
     },
   });
 
-  return serializeOrder(updated);
+  return {
+    ...serializeOrder(updated),
+    cancelled_from_status: refund.cancelled_from_status,
+    cancellation_fee_pct: refund.cancellation_fee_pct,
+    cancellation_fee: refund.cancellation_fee,
+    refund_amount: refund.refund_amount,
+    refund_note: refund.refund_note,
+  };
 }
 
 const STAGE_NOTES: Record<string, string> = {

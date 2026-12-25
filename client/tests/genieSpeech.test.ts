@@ -30,11 +30,17 @@ describe("genieSpeech — natural voice replies & proactive follow-up questions"
     expect(fu.actions.some((a) => /place order/i.test(a.label))).toBe(true);
   });
 
-  it("asks whether to cancel or keep tracking for PLACED/ACCEPTED orders in track_order", () => {
+  it("asks whether to cancel or keep tracking for PLACED/ACCEPTED/PREPARING orders in track_order", () => {
     const trace: ToolTrace = { tool: "track_order", args: {}, result: { status: "PLACED" } };
     const fu = buildFollowUp([trace], "Your order is placed.", []);
     expect(fu.displayQuestion).toMatch(/cancel this order/i);
+    expect(fu.displayQuestion).toMatch(/5%/);
     expect(fu.actions.map((a) => a.label)).toContain("Cancel my order");
+
+    const prepTrace: ToolTrace = { tool: "track_order", args: {}, result: { status: "PREPARING" } };
+    const prepFu = buildFollowUp([prepTrace], "Your order is being prepared.", []);
+    expect(prepFu.displayQuestion).toMatch(/40%/);
+    expect(prepFu.actions.map((a) => a.label)).toContain("Cancel my order");
   });
 
   it("does NOT duplicate a follow-up question when Genie already ended with a question", () => {

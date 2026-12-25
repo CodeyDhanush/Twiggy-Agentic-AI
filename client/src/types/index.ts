@@ -134,6 +134,19 @@ export interface Order {
   delivery_address: string;
   delivery_city: string;
   cancel_reason: string | null;
+  cancellable?: boolean;
+  cancellation_policy?: {
+    cancelled_from_status: "PLACED" | "ACCEPTED" | "PREPARING";
+    cancellation_fee_pct: number;
+    cancellation_fee: number;
+    refund_amount: number;
+    refund_note: string;
+  } | null;
+  cancelled_from_status?: "PLACED" | "ACCEPTED" | "PREPARING" | null;
+  cancellation_fee_pct?: number | null;
+  cancellation_fee?: number | null;
+  refund_amount?: number | null;
+  refund_note?: string | null;
   placed_at: string;
   timeline: { status: string; note: string; at: string }[];
 }

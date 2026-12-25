@@ -381,7 +381,8 @@ export async function runGenieTurn(params: {
           execute: async (args) => executeMcpTool("track_order", args),
         }),
         cancel_order: tool({
-          description: "Cancel a PLACED or ACCEPTED order belonging to the authenticated user.",
+          description:
+            "Cancel a PLACED, ACCEPTED, or PREPARING order belonging to the authenticated user. Returns stage-based cancellation_fee (PLACED 5%, ACCEPTED 15%, PREPARING 40%) and exact refund_amount. Always tell the user both the deducted fee and refunded amount.",
           parameters: z.object({
             order_id: z.string().min(1),
             reason: z.string().optional(),

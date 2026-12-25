@@ -7,6 +7,26 @@ import { Button, EmptyState, LoadingSkeleton } from "../components/ui/Primitives
 import { API_BASE, api, getStoredToken } from "../lib/api";
 import type { Order } from "../types";
 
+const CANCEL_FEE_PCT: Record<string, number> = {
+  PLACED: 5,
+  ACCEPTED: 15,
+  PREPARING: 40,
+};
+
+function getOrderRefundPreview(order: Order) {
+  if (order.cancellation_policy) return order.cancellation_policy;
+  const pct = CANCEL_FEE_PCT[order.status];
+  if (pct === undefined) return null;
+  const fee = Math.round((order.total * pct) / 100);
+  return {
+    cancelled_from_status: order.status as "PLACED" | "ACCEPTED" | "PREPARING",
+    cancellation_fee_pct: pct,
+    cancellation_fee: fee,
+    refund_amount: Math.max(0, order.total - fee),
+    refund_note: `Cancelled during ${order.status} stage: ₹${fee} (${pct}%) fee deducted.`,
+  };
+}
+
 export const OrdersPage: React.FC = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -205,6 +225,26 @@ export const OrdersPage: React.FC = () => {
                     </div>
                   </div>
 
+                  {isCancelled && (order.refund_amount !== null && order.refund_amount !== undefined) && (
+                    <div className="mt-4 rounded-xl border border-gold/40 bg-sand/20 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="space-y-0.5">
+                        <p className={`font-bold ${active ? "text-gold" : "text-cocoa"}`}>
+                          Refund breakdown
+                          {order.cancelled_from_status ? ` (cancelled in ${order.cancelled_from_status} stage)` : ""}
+                        </p>
+                        <p className={active ? "text-sand/85" : "text-espresso-600"}>
+                          Cancellation fee deducted: <strong>₹{order.cancellation_fee ?? 0}</strong> ({order.cancellation_fee_pct ?? 0}%)
+                        </p>
+                      </div>
+                      <div className={`text-right ${active ? "text-cream" : "text-cocoa"}`}>
+                        <p className="text-[10px] uppercase tracking-wider opacity-80">Refund amount</p>
+                        <p className="font-display text-lg font-bold tabular-nums text-gold">
+                          ₹{order.refund_amount}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   {!isCancelled && (
                     <div
                       className={`mt-5 pt-4 border-t ${
@@ -233,18 +273,32 @@ export const OrdersPage: React.FC = () => {
                       </span>
                     </div>
 
-                    {["PLACED", "ACCEPTED"].includes(order.status) && (
-                      <Button
-                        variant={active ? "secondary" : "danger"}
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void handleCancel(order.order_id);
-                        }}
-                      >
-                        Cancel order
-                      </Button>
-                    )}
+                    {["PLACED", "ACCEPTED", "PREPARING"].includes(order.status) && (() => {
+                      const preview = getOrderRefundPreview(order);
+                      return (
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          {preview && (
+                            <span
+                              className={`text-[11px] font-medium tabular-nums ${
+                                active ? "text-sand/85" : "text-espresso-600"
+                              }`}
+                            >
+                              Fee: ₹{preview.cancellation_fee} ({preview.cancellation_fee_pct}%) · Refund: ₹{preview.refund_amount}
+                            </span>
+                          )}
+                          <Button
+                            variant={active ? "secondary" : "danger"}
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleCancel(order.order_id);
+                            }}
+                          >
+                            Cancel order
+                          </Button>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </motion.div>
               );

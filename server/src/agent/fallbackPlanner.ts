@@ -74,7 +74,18 @@ export async function runFallbackAgentTurn(params: {
       const err = c.result as { message?: string };
       return { reply: err.message ?? "Could not cancel order." };
     }
-    return { reply: `Order **${data.latest_order.order_id}** has been cancelled.` };
+    const cancelled = c.result as {
+      refund_note?: string;
+      cancellation_fee?: number;
+      cancellation_fee_pct?: number;
+      refund_amount?: number;
+    };
+    const breakdown = cancelled.refund_note
+      ? ` ${cancelled.refund_note}`
+      : cancelled.refund_amount !== undefined
+        ? ` Cancellation fee: ₹${cancelled.cancellation_fee ?? 0} (${cancelled.cancellation_fee_pct ?? 0}%). Refund amount: ₹${cancelled.refund_amount}.`
+        : "";
+    return { reply: `Order **${data.latest_order.order_id}** has been cancelled.${breakdown}` };
   }
 
   // 3. View cart

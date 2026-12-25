@@ -220,7 +220,7 @@ export function registerTwiggyMcpTools(server: McpServer, user: AuthenticatedUse
   // 8. cancel_order
   server.tool(
     "cancel_order",
-    "Cancel an order belonging to the authenticated user if it is still in PLACED or ACCEPTED state.",
+    "Cancel an order belonging to the authenticated user if it is in PLACED, ACCEPTED, or PREPARING state. Stage-based cancellation fees apply: PLACED = 5% (95% refund), ACCEPTED = 15% (85% refund), PREPARING = 40% (60% refund). Returns the exact deducted cancellation_fee and refund_amount.",
     {
       order_id: z.string().min(1).describe("Order ID to cancel"),
       reason: z.string().optional().describe("Optional cancellation reason"),
