@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Clock, MapPin, Search, ShieldCheck, Sparkles, Star } from "lucide-react";
+import { motion } from "framer-motion";
+import { Compass, Search, Sparkles } from "lucide-react";
+import { RestaurantCard } from "../components/RestaurantCard";
+import { Button, EmptyState, LoadingSkeleton } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
-import { getCuisineVisual } from "../lib/cuisineVisuals";
 import type { Restaurant } from "../types";
 
 export const DiscoverPage: React.FC = () => {
@@ -14,8 +16,10 @@ export const DiscoverPage: React.FC = () => {
   const [query, setQuery] = useState("");
   const [city, setCity] = useState(user?.city ?? "");
   const [cuisine, setCuisine] = useState("");
+  const [dietFilter, setDietFilter] = useState<"" | "veg" | "jain">("");
   const [maxPrice, setMaxPrice] = useState("");
   const [minRating, setMinRating] = useState("");
+  const [maxEta, setMaxEta] = useState("");
   const [includeClosed, setIncludeClosed] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -33,214 +37,215 @@ export const DiscoverPage: React.FC = () => {
         query: query || undefined,
         city: city || "all",
         cuisine: cuisine || undefined,
+        dietary: dietFilter || undefined,
         max_price: maxPrice ? Number(maxPrice) : undefined,
         min_rating: minRating ? Number(minRating) : undefined,
+        max_eta_minutes: maxEta ? Number(maxEta) : undefined,
         include_closed: includeClosed,
         limit: 30,
       })
       .then((res) => setRestaurants(res.restaurants))
       .finally(() => setLoading(false));
-  }, [query, city, cuisine, maxPrice, minRating, includeClosed]);
+  }, [query, city, cuisine, dietFilter, maxPrice, minRating, maxEta, includeClosed]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 py-7">
-      {/* Header Banner */}
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      className="mx-auto max-w-7xl px-4 sm:px-6 py-8"
+    >
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-charcoal-900">
-            Explore kitchens
+          <h1 className="font-heading text-3xl font-bold tracking-tight text-charcoal">
+            Discover your next favourite meal.
           </h1>
-          <p className="mt-1 text-sm text-zinc-500 flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-emerald-600" />
-            Personalized for your <strong className="text-charcoal-800 capitalize">{user?.diet}</strong>{" "}
-            diet{user?.allergens?.length ? ` · excluding ${user.allergens.join(", ")}` : ""}
+          <p className="mt-1.5 text-sm text-charcoal-500">
+            Explore kitchens selected around your taste
+            {user ? ` (${user.diet}${user.allergens.length ? `, excluding ${user.allergens.join(", ")}` : ""})` : ""}.
           </p>
         </div>
-        <Link
-          to="/app"
-          className="inline-flex items-center gap-1.5 rounded-full bg-charcoal-900 px-4 py-2 text-xs font-bold text-white hover:bg-twiggy-600 transition shadow-sm"
-        >
-          <Sparkles className="h-3.5 w-3.5" /> Ask Genie instead
+        <Link to="/app">
+          <Button variant="forest" size="sm">
+            <Sparkles className="h-3.5 w-3.5 text-[#F8B690]" />
+            Ask Genie instead
+          </Button>
         </Link>
       </div>
 
-      {/* Search & Controls */}
-      <div className="mb-5 flex flex-col lg:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="h-4 w-4 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2" />
-          <input
-            placeholder="Search for dosa, biryani, paneer, or restaurant name..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="w-full h-11 rounded-full border border-zinc-200 bg-white pl-11 pr-4 text-sm shadow-card focus:border-twiggy-400 focus:outline-none focus:ring-4 focus:ring-twiggy-100"
-          />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <select
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            className="h-11 rounded-full border border-zinc-200 bg-white px-4 text-xs font-semibold shadow-card focus:border-twiggy-400 focus:outline-none"
-          >
-            <option value="">All cities</option>
-            {cities.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <input
-            type="number"
-            placeholder="Max ₹"
-            value={maxPrice}
-            onChange={(e) => setMaxPrice(e.target.value)}
-            className="h-11 w-24 rounded-full border border-zinc-200 bg-white px-4 text-xs font-semibold shadow-card focus:border-twiggy-400 focus:outline-none"
-          />
-          <select
-            value={minRating}
-            onChange={(e) => setMinRating(e.target.value)}
-            className="h-11 rounded-full border border-zinc-200 bg-white px-4 text-xs font-semibold shadow-card focus:border-twiggy-400 focus:outline-none"
-          >
-            <option value="">Any rating</option>
-            <option value="3.5">3.5+ ★</option>
-            <option value="4.0">4.0+ ★</option>
-            <option value="4.5">4.5+ ★</option>
-          </select>
-          <label className="h-11 inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-4 text-xs font-semibold text-zinc-600 shadow-card cursor-pointer">
+      {/* Search & Filter Surface */}
+      <div className="mb-6 rounded-2xl border border-border bg-white p-4 shadow-surface space-y-3">
+        <div className="flex flex-col lg:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="h-4 w-4 text-charcoal-500/70 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
-              type="checkbox"
-              checked={includeClosed}
-              onChange={(e) => setIncludeClosed(e.target.checked)}
-              className="accent-twiggy-500"
+              placeholder="Search restaurants or dishes..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="w-full h-11 rounded-xl border border-border bg-ivory pl-10 pr-4 text-sm text-charcoal placeholder:text-charcoal-500/60 focus:border-forest-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest-100"
             />
-            Show closed
-          </label>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <select
+              aria-label="Filter by city"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className="h-11 rounded-xl border border-border bg-ivory px-3.5 text-xs font-medium text-charcoal focus:border-forest-800 focus:outline-none"
+            >
+              <option value="">All cities</option>
+              {cities.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              aria-label="Maximum dish price"
+              placeholder="Max ₹"
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(e.target.value)}
+              className="h-11 w-24 rounded-xl border border-border bg-ivory px-3 text-xs font-medium text-charcoal focus:border-forest-800 focus:outline-none"
+            />
+            <select
+              aria-label="Minimum rating"
+              value={minRating}
+              onChange={(e) => setMinRating(e.target.value)}
+              className="h-11 rounded-xl border border-border bg-ivory px-3 text-xs font-medium text-charcoal focus:border-forest-800 focus:outline-none"
+            >
+              <option value="">Any rating</option>
+              <option value="3.5">3.5+ rating</option>
+              <option value="4.0">4.0+ rating</option>
+              <option value="4.5">4.5+ rating</option>
+            </select>
+            <select
+              aria-label="Maximum delivery ETA"
+              value={maxEta}
+              onChange={(e) => setMaxEta(e.target.value)}
+              className="h-11 rounded-xl border border-border bg-ivory px-3 text-xs font-medium text-charcoal focus:border-forest-800 focus:outline-none"
+            >
+              <option value="">Any ETA</option>
+              <option value="30">Under 30 min</option>
+              <option value="45">Under 45 min</option>
+              <option value="60">Under 60 min</option>
+            </select>
+          </div>
         </div>
-      </div>
 
-      {/* Cuisine Emoji Filter Strip */}
-      <div className="mb-7 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-        <button
-          type="button"
-          onClick={() => setCuisine("")}
-          className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold border transition ${
-            cuisine === ""
-              ? "bg-charcoal-900 text-white border-charcoal-900 shadow-sm"
-              : "bg-white text-zinc-700 border-zinc-200 hover:border-twiggy-300"
-          }`}
-        >
-          🍽️ All
-        </button>
-        {cuisines.map((c) => {
-          const v = getCuisineVisual(c);
-          const active = cuisine === c;
-          return (
+        {/* Quick Chips Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <button
-              key={c}
               type="button"
-              onClick={() => setCuisine(active ? "" : c)}
-              className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border transition ${
-                active
-                  ? "bg-twiggy-500 text-white border-twiggy-500 shadow-glow"
-                  : "bg-white text-zinc-700 border-zinc-200 hover:border-twiggy-300 hover:bg-twiggy-50"
+              onClick={() => setCuisine("")}
+              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition border ${
+                cuisine === ""
+                  ? "bg-forest-800 text-white border-forest-800"
+                  : "bg-white text-charcoal-600 border-border hover:bg-sage-50"
               }`}
             >
-              <span>{v.emoji}</span>
-              {c}
+              All cuisines
             </button>
-          );
-        })}
+            {cuisines.map((c) => {
+              const active = cuisine === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setCuisine(active ? "" : c)}
+                  className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition border ${
+                    active
+                      ? "bg-forest-800 text-white border-forest-800"
+                      : "bg-white text-charcoal-600 border-border hover:bg-sage-50"
+                  }`}
+                >
+                  {c}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setDietFilter((v) => (v === "veg" ? "" : "veg"))}
+              className={`rounded-lg px-2.5 py-1 text-[11px] font-medium border transition ${
+                dietFilter === "veg"
+                  ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                  : "bg-white border-border text-charcoal-500 hover:text-charcoal"
+              }`}
+            >
+              Vegetarian
+            </button>
+            <button
+              type="button"
+              onClick={() => setDietFilter((v) => (v === "jain" ? "" : "jain"))}
+              className={`rounded-lg px-2.5 py-1 text-[11px] font-medium border transition ${
+                dietFilter === "jain"
+                  ? "bg-sage-100 border-forest-200 text-forest-800"
+                  : "bg-white border-border text-charcoal-500 hover:text-charcoal"
+              }`}
+            >
+              Jain-friendly
+            </button>
+            <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-charcoal-600 cursor-pointer ml-1">
+              <input
+                type="checkbox"
+                checked={includeClosed}
+                onChange={(e) => setIncludeClosed(e.target.checked)}
+                className="accent-forest-800"
+              />
+              Show closed
+            </label>
+          </div>
+        </div>
       </div>
 
+      {/* Results Grid */}
       {loading ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="overflow-hidden rounded-3xl bg-white border border-zinc-100">
-              <div className="h-32 animate-pulse bg-zinc-200/70" />
-              <div className="p-5 space-y-2.5">
-                <div className="h-4 w-2/3 animate-pulse rounded bg-zinc-200" />
-                <div className="h-3 w-1/2 animate-pulse rounded bg-zinc-100" />
+            <div key={i} className="rounded-2xl border border-border bg-white overflow-hidden">
+              <LoadingSkeleton className="aspect-[16/10] rounded-none" />
+              <div className="p-4 space-y-2.5">
+                <LoadingSkeleton className="h-4 w-2/3" />
+                <LoadingSkeleton className="h-3 w-1/2" />
               </div>
             </div>
           ))}
         </div>
       ) : restaurants.length === 0 ? (
-        <div className="rounded-3xl border border-zinc-200 bg-white p-14 text-center shadow-card">
-          <p className="text-4xl mb-3">🔍</p>
-          <p className="font-bold text-charcoal-900">No kitchens match those filters</p>
-          <p className="mt-1 text-xs text-zinc-500">
-            Try raising your max price, switching city, or clearing the cuisine filter.
-          </p>
+        <div className="rounded-2xl border border-border bg-white shadow-surface">
+          <EmptyState
+            icon={<Compass className="h-5 w-5" />}
+            title="No matching kitchens"
+            description="Try selecting All cities, increasing max price, or clearing your cuisine filter."
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setQuery("");
+                  setCity("");
+                  setCuisine("");
+                  setDietFilter("");
+                  setMaxPrice("");
+                  setMinRating("");
+                  setMaxEta("");
+                }}
+              >
+                Reset filters
+              </Button>
+            }
+          />
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {restaurants.map((r) => {
-            const visual = getCuisineVisual(r.cuisine);
-            return (
-              <Link
-                key={r.id}
-                to={`/restaurants/${r.id}`}
-                className="group overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-card hover:shadow-soft hover:-translate-y-1 hover:border-twiggy-200 transition flex flex-col"
-              >
-                {/* Cover Banner */}
-                <div
-                  className={`relative h-32 bg-gradient-to-br ${visual.gradient} p-4 flex flex-col justify-between`}
-                >
-                  <div className="flex items-start justify-between">
-                    <span className="rounded-full bg-black/25 backdrop-blur px-2.5 py-0.5 text-[10px] font-bold text-white">
-                      {r.cuisine}
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-xs font-extrabold text-charcoal-900 shadow-sm">
-                      <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
-                      {r.rating}
-                    </span>
-                  </div>
-                  <div className="flex items-end justify-between">
-                    <span className="text-5xl drop-shadow-md transition-transform group-hover:scale-110">
-                      {visual.emoji}
-                    </span>
-                    {r.estimated_eta_minutes && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-charcoal-900 shadow-sm">
-                        <Clock className="h-3 w-3 text-twiggy-500" /> {r.estimated_eta_minutes} min
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Card Body */}
-                <div className="p-4 flex-1 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-base font-extrabold text-charcoal-900 group-hover:text-twiggy-600 truncate">
-                        {r.name}
-                      </h2>
-                      <span className="text-xs font-bold text-zinc-400 shrink-0">
-                        {"₹".repeat(Math.min(4, Math.max(1, r.price_band)))}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-zinc-500 line-clamp-2">{r.description}</p>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between text-[11px]">
-                    <span className="inline-flex items-center gap-1 text-zinc-500 font-medium">
-                      <MapPin className="h-3 w-3" /> {r.city}
-                      {r.distance_km !== undefined ? ` · ${r.distance_km} km` : ""}
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 font-bold ${
-                        r.is_open
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-red-50 text-red-600"
-                      }`}
-                    >
-                      {r.is_open ? "Open now" : "Closed"}
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
+          {restaurants.map((r, idx) => (
+            <RestaurantCard key={r.id} restaurant={r} index={idx} />
+          ))}
         </div>
       )}
-    </div>
+    </motion.div>
   );
 };

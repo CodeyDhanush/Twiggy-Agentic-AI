@@ -1,113 +1,120 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Compass,
   LogOut,
   MapPin,
-  PackageCheck,
-  ShieldCheck,
+  Package,
   ShoppingBag,
   Sparkles,
-  UserCircle2,
+  User as UserIcon,
+  X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { CartPanel } from "./CartPanel";
 import { DietBadge } from "./DietBadge";
+import { BrandLogo } from "./ui/BrandLogo";
 
 const NAV_ITEMS = [
   { to: "/app", label: "Genie", icon: Sparkles },
   { to: "/discover", label: "Explore", icon: Compass },
-  { to: "/orders", label: "Orders", icon: PackageCheck },
-  { to: "/profile", label: "Profile", icon: UserCircle2 },
+  { to: "/orders", label: "Orders", icon: Package },
+  { to: "/profile", label: "Profile", icon: UserIcon },
 ];
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, cart, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
+
+  const initials = user?.name
+    ? user.name
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((n) => n[0]?.toUpperCase() ?? "")
+        .join("")
+    : "U";
 
   return (
-    <div className="min-h-screen bg-cream-50 flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-zinc-200/70 glass">
+    <div className="min-h-screen bg-ivory flex flex-col text-charcoal">
+      <header className="sticky top-0 z-30 border-b border-border bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-4 sm:px-6 gap-4">
-          <div className="flex items-center gap-5">
-            <Link to="/app" className="flex items-center gap-2.5 shrink-0 group">
-              <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-twiggy-400 to-twiggy-600 text-white shadow-glow transition group-hover:scale-105">
-                <Sparkles className="h-4.5 w-4.5" />
-              </div>
-              <div className="leading-none">
-                <span className="text-base font-extrabold tracking-tight text-charcoal-900">
-                  twiggy{" "}
-                </span>
-                <span className="text-base font-extrabold tracking-tight text-twiggy-500">
-                  genie
-                </span>
-                <p className="text-[10px] font-medium text-zinc-400 mt-0.5">
-                  AI Food Concierge
-                </p>
-              </div>
-            </Link>
+          {/* Left: Brand */}
+          <Link to="/app" className="shrink-0">
+            <BrandLogo showTagline />
+          </Link>
 
-            {user && (
-              <Link
-                to="/profile"
-                className="hidden lg:inline-flex items-center gap-1.5 rounded-full bg-cream-100 hover:bg-cream-200/70 px-3 py-1.5 text-xs font-semibold text-charcoal-800 transition"
-                title="Change city or delivery address"
-              >
-                <MapPin className="h-3.5 w-3.5 text-twiggy-500" />
-                <span>{user.city}</span>
-                <span className="text-zinc-300">•</span>
-                <DietBadge diet={user.diet} compact />
-                <span className="capitalize text-zinc-600">{user.diet}</span>
-              </Link>
-            )}
-          </div>
-
-          <nav className="hidden md:flex items-center gap-1 rounded-full border border-zinc-200/80 bg-white/90 p-1 shadow-sm">
+          {/* Center: Navigation with Framer Motion layoutId active indicator */}
+          <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
             {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
               const active = location.pathname.startsWith(to);
               return (
                 <Link
                   key={to}
                   to={to}
-                  className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                    active
-                      ? "bg-charcoal-900 text-white shadow-sm"
-                      : "text-zinc-600 hover:text-charcoal-900 hover:bg-zinc-100"
+                  className={`relative flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-medium transition-colors ${
+                    active ? "text-forest-800 font-semibold" : "text-charcoal-500 hover:text-charcoal"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
-                  {label}
+                  {active && (
+                    <motion.span
+                      layoutId="nav-active-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-sage-100"
+                    />
+                  )}
+                  <Icon className="h-4 w-4 relative z-10" />
+                  <span className="relative z-10">{label}</span>
                 </Link>
               );
             })}
           </nav>
 
+          {/* Right: City, Diet, Cart, Avatar */}
           {user && (
             <div className="flex items-center gap-2.5 shrink-0">
-              {user.allergens.length > 0 && (
-                <span className="hidden xl:inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Blocking {user.allergens.join(", ")}
-                </span>
-              )}
-
               <Link
-                to="/cart"
-                className={`relative inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-bold transition shadow-sm ${
-                  cart && cart.item_count > 0
-                    ? "bg-twiggy-500 text-white hover:bg-twiggy-600 shadow-glow"
-                    : "bg-white border border-zinc-200 text-charcoal-800 hover:bg-zinc-50"
-                }`}
+                to="/profile"
+                className="hidden xl:inline-flex items-center gap-2 rounded-lg border border-border bg-ivory px-3 py-1.5 text-xs text-charcoal-600 hover:border-forest-200 transition"
               >
-                <ShoppingBag className="h-4 w-4" />
-                <span className="hidden sm:inline">
+                <MapPin className="h-3.5 w-3.5 text-forest-700" />
+                <span className="font-medium text-charcoal">{user.city}</span>
+                <span className="text-border">|</span>
+                <DietBadge diet={user.diet} />
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => setCartDrawerOpen(true)}
+                className="relative inline-flex items-center gap-2 rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium text-charcoal hover:border-forest-200 hover:bg-sage-50 transition"
+                aria-label="Open shopping cart"
+              >
+                <ShoppingBag className="h-4 w-4 text-forest-800" />
+                <span className="hidden sm:inline tabular-nums">
                   {cart && cart.item_count > 0 ? `₹${cart.total}` : "Cart"}
                 </span>
-                {cart && cart.item_count > 0 && (
-                  <span className="flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-white px-1 text-[10px] font-extrabold text-twiggy-600">
-                    {cart.item_count}
-                  </span>
-                )}
+                <AnimatePresence>
+                  {cart && cart.item_count > 0 && (
+                    <motion.span
+                      key={cart.item_count}
+                      initial={{ scale: 0.7 }}
+                      animate={{ scale: 1 }}
+                      className="flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-tangerine-500 px-1 text-[10px] font-bold text-white tabular-nums"
+                    >
+                      {cart.item_count}
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </button>
+
+              <Link
+                to="/profile"
+                title={user.name}
+                className="hidden sm:flex h-8 w-8 items-center justify-center rounded-full bg-forest-800 text-[11px] font-semibold text-white hover:bg-forest-700 transition"
+              >
+                {initials}
               </Link>
 
               <button
@@ -116,8 +123,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   logout();
                   navigate("/login");
                 }}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition"
                 title="Sign out"
+                aria-label="Sign out"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-charcoal-500 hover:bg-sage-100 hover:text-charcoal transition"
               >
                 <LogOut className="h-4 w-4" />
               </button>
@@ -128,38 +136,66 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
       <main className="flex-1">{children}</main>
 
-      {/* Mobile bottom nav */}
-      <nav className="md:hidden sticky bottom-0 z-30 border-t border-zinc-200 glass flex justify-around py-2 pb-safe">
+      {/* Mobile Bottom Nav */}
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden sticky bottom-0 z-30 border-t border-border bg-white/95 backdrop-blur flex justify-around py-2"
+      >
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
           const active = location.pathname.startsWith(to);
           return (
             <Link
               key={to}
               to={to}
-              className={`flex flex-col items-center gap-0.5 text-[10px] font-semibold transition ${
-                active ? "text-twiggy-600" : "text-zinc-500"
+              className={`flex flex-col items-center gap-0.5 text-[10px] font-medium px-3 py-1 rounded-lg ${
+                active ? "text-forest-800 bg-sage-100" : "text-charcoal-500"
               }`}
             >
-              <Icon className="h-4.5 w-4.5" />
+              <Icon className="h-4 w-4" />
               {label}
             </Link>
           );
         })}
-        <Link
-          to="/cart"
-          className={`relative flex flex-col items-center gap-0.5 text-[10px] font-semibold ${
-            location.pathname === "/cart" ? "text-twiggy-600" : "text-zinc-500"
-          }`}
-        >
-          <ShoppingBag className="h-4.5 w-4.5" />
-          Cart
-          {cart && cart.item_count > 0 && (
-            <span className="absolute -top-1 right-0 h-3.5 min-w-[14px] rounded-full bg-twiggy-500 px-1 text-[9px] font-bold text-white flex items-center justify-center">
-              {cart.item_count}
-            </span>
-          )}
-        </Link>
       </nav>
+
+      {/* Accessible Slide-Over Cart Drawer */}
+      <AnimatePresence>
+        {cartDrawerOpen && (
+          <div className="fixed inset-0 z-50 flex justify-end">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setCartDrawerOpen(false)}
+              className="absolute inset-0 bg-forest-900/35 backdrop-blur-[2px]"
+            />
+            <motion.aside
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "spring", stiffness: 360, damping: 34 }}
+              className="relative w-full max-w-sm bg-white h-full shadow-modal flex flex-col border-l border-border"
+            >
+              <div className="flex items-center justify-between px-5 py-3 border-b border-border bg-ivory">
+                <span className="text-xs font-semibold uppercase tracking-wider text-charcoal-500">
+                  Bag
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCartDrawerOpen(false)}
+                  aria-label="Close cart drawer"
+                  className="p-1.5 rounded-lg text-charcoal-500 hover:bg-sage-100 hover:text-charcoal"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0">
+                <CartPanel onCheckoutSuccess={() => setCartDrawerOpen(false)} />
+              </div>
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

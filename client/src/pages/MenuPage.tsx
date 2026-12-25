@@ -1,20 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import {
-  ArrowLeft,
-  Clock,
-  Flame,
-  Minus,
-  Plus,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-  Star,
-} from "lucide-react";
-import { DietBadge } from "../components/DietBadge";
+import { motion } from "framer-motion";
+import { ArrowLeft, Clock, MapPin, Search, ShieldCheck, Star } from "lucide-react";
+import { FoodCard } from "../components/FoodCard";
+import { FoodImage, LoadingSkeleton, ToastNotification } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
-import { getCuisineVisual, getDishEmoji } from "../lib/cuisineVisuals";
+import { getCuisinePhoto } from "../lib/foodMedia";
 import type { DishSummary, Restaurant } from "../types";
 
 export const MenuPage: React.FC = () => {
@@ -25,8 +17,13 @@ export const MenuPage: React.FC = () => {
   const [dietaryOnly, setDietaryOnly] = useState(false);
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [toast, setToast] = useState<{ msg: string; tone: "default" | "success" | "error" } | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const showToast = (msg: string, tone: "default" | "success" | "error" = "default") => {
+    setToast({ msg, tone });
+    setTimeout(() => setToast(null), 2800);
+  };
 
   useEffect(() => {
     if (!id) return;
@@ -37,7 +34,7 @@ export const MenuPage: React.FC = () => {
         setRestaurant(res.restaurant);
         setDishes(res.dishes);
       })
-      .catch((err) => setNotice({ type: "err", text: err.message }))
+      .catch((err) => showToast(err.message, "error"))
       .finally(() => setLoading(false));
   }, [id, dietaryOnly]);
 
@@ -45,7 +42,6 @@ export const MenuPage: React.FC = () => {
     cart?.items.find((i) => i.dish_id === dishId)?.quantity ?? 0;
 
   const updateDish = async (dish: DishSummary, nextQty: number) => {
-    setNotice(null);
     setBusyId(dish.id);
     try {
       const updated = await api.updateCartItem({
@@ -54,14 +50,12 @@ export const MenuPage: React.FC = () => {
         action: nextQty <= 0 ? "remove" : "set",
       });
       setCart(updated);
-      if (nextQty > 0) {
-        setNotice({ type: "ok", text: `Updated ${dish.name} in your bag.` });
-      }
+      if (nextQty > 0) showToast(`Updated ${dish.name}`, "success");
     } catch (err) {
       const e = err as Error & { code?: string };
       if (e.code === "RESTAURANT_MISMATCH") {
         const replace = window.confirm(
-          `${e.message}\n\nReplace your current bag with ${restaurant?.name}?`
+          `${e.message}\n\nReplace your current cart with ${restaurant?.name}?`
         );
         if (replace) {
           const updated = await api.updateCartItem({
@@ -71,10 +65,10 @@ export const MenuPage: React.FC = () => {
             replace_cart: true,
           });
           setCart(updated);
-          setNotice({ type: "ok", text: `Switched bag and added ${dish.name}.` });
+          showToast(`Added ${dish.name}`, "success");
         }
       } else {
-        setNotice({ type: "err", text: e.message });
+        showToast(e.message, "error");
       }
     } finally {
       setBusyId(null);
@@ -83,11 +77,11 @@ export const MenuPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-10 space-y-4">
-        <div className="h-44 rounded-3xl bg-zinc-200/70 animate-pulse" />
-        <div className="grid gap-3 md:grid-cols-2">
+      <div className="mx-auto max-w-6xl px-5 py-8 space-y-5">
+        <LoadingSkeleton className="h-56 w-full rounded-2xl" />
+        <div className="grid gap-4 md:grid-cols-2">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-28 rounded-2xl bg-white border border-zinc-100 animate-pulse" />
+            <LoadingSkeleton key={i} className="h-32 w-full rounded-2xl" />
           ))}
         </div>
       </div>
@@ -96,214 +90,119 @@ export const MenuPage: React.FC = () => {
 
   if (!restaurant) {
     return (
-      <div className="mx-auto max-w-5xl p-8 text-center">
-        <p className="text-4xl mb-2">😕</p>
-        <p className="text-sm font-bold text-charcoal-900">Kitchen not found.</p>
-        <Link to="/discover" className="mt-2 inline-block text-xs font-bold text-twiggy-600 underline">
-          Back to Explore
+      <div className="mx-auto max-w-4xl px-5 py-14 text-center">
+        <p className="font-heading text-lg font-semibold text-charcoal">Restaurant not found</p>
+        <Link to="/discover" className="mt-2 inline-block text-sm font-medium text-forest-800 underline">
+          Back to kitchens
         </Link>
       </div>
     );
   }
 
-  const visual = getCuisineVisual(restaurant.cuisine);
+  const cover = getCuisinePhoto(restaurant.cuisine);
   const filteredDishes = dishes.filter((d) =>
     !query.trim() ? true : d.name.toLowerCase().includes(query.trim().toLowerCase())
   );
 
   return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-6 py-6 pb-20">
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="mx-auto max-w-6xl px-4 sm:px-6 py-7 pb-20"
+    >
+      <ToastNotification message={toast?.msg ?? null} tone={toast?.tone} />
+
       <Link
         to="/discover"
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-500 hover:text-charcoal-900 mb-4"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-charcoal-500 hover:text-charcoal mb-4 transition"
       >
-        <ArrowLeft className="h-3.5 w-3.5" /> Back to Explore
+        <ArrowLeft className="h-3.5 w-3.5" /> Back to kitchens
       </Link>
 
-      {/* Hero Restaurant Banner */}
-      <div className={`overflow-hidden rounded-[2rem] bg-gradient-to-br ${visual.gradient} p-6 sm:p-8 text-white shadow-soft mb-6 relative`}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-black/25 backdrop-blur px-3 py-0.5 text-[11px] font-bold">
+      {/* Immersive Cover Banner */}
+      <div className="relative overflow-hidden rounded-2xl border border-border shadow-elevated mb-7">
+        <FoodImage
+          src={cover.url}
+          alt={restaurant.name}
+          fallbackColor={cover.fallbackColor}
+          className="h-52 sm:h-64 w-full"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-forest-900/90 via-forest-900/45 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 text-white flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span className="rounded-full bg-white/15 backdrop-blur px-2.5 py-0.5 text-[11px] font-medium">
                 {restaurant.cuisine}
               </span>
               <span
-                className={`rounded-full px-3 py-0.5 text-[11px] font-bold ${
-                  restaurant.is_open ? "bg-emerald-500 text-white" : "bg-red-600 text-white"
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  restaurant.is_open ? "bg-emerald-600" : "bg-red-600"
                 }`}
               >
                 {restaurant.is_open ? "Open now" : "Closed"}
               </span>
+              {restaurant.potential_injection_sanitized && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-2.5 py-0.5 text-[11px]">
+                  <ShieldCheck className="h-3 w-3 text-[#F8B690]" /> Untrusted text sanitized
+                </span>
+              )}
             </div>
-            <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight">
+            <h1 className="font-heading text-2xl sm:text-4xl font-bold tracking-tight">
               {restaurant.name}
             </h1>
-            <p className="mt-1.5 text-sm text-white/90">
-              {restaurant.city} · Open {restaurant.open_hours}
-            </p>
-            <p className="mt-2 text-xs text-white/85">{restaurant.description}</p>
-            {restaurant.potential_injection_sanitized && (
-              <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/20 backdrop-blur px-3 py-1 text-[11px] font-semibold text-white">
-                <ShieldCheck className="h-3.5 w-3.5" /> Unsafe text removed automatically
-              </div>
-            )}
+            <p className="mt-1.5 text-xs sm:text-sm text-sage-100/90">{restaurant.description}</p>
           </div>
-          <div className="flex flex-col items-end gap-2">
-            <span className="text-6xl drop-shadow-md">{visual.emoji}</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-sm font-extrabold text-charcoal-900 shadow-sm">
-              <Star className="h-4 w-4 fill-amber-500 text-amber-500" /> {restaurant.rating}
+
+          <div className="flex items-center gap-3 text-xs font-medium">
+            <span className="inline-flex items-center gap-1 rounded-xl bg-white text-charcoal px-3 py-1.5 font-bold shadow-sm tabular-nums">
+              <Star className="h-3.5 w-3.5 fill-tangerine-500 text-tangerine-500" />
+              {restaurant.rating}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-xl bg-black/35 backdrop-blur px-3 py-1.5">
+              <MapPin className="h-3.5 w-3.5" /> {restaurant.city}
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1 rounded-xl bg-black/35 backdrop-blur px-3 py-1.5">
+              <Clock className="h-3.5 w-3.5" /> {restaurant.open_hours}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Controls */}
+      {/* Menu Controls */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="h-4 w-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <div className="relative flex-1 min-w-[220px] max-w-md">
+          <Search className="h-4 w-4 text-charcoal-500/70 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
-            placeholder="Search menu..."
+            placeholder="Search dishes on this menu..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full h-10 rounded-full border border-zinc-200 bg-white pl-10 pr-4 text-xs shadow-card focus:border-twiggy-400 focus:outline-none"
+            className="w-full h-10 rounded-xl border border-border bg-white pl-10 pr-4 text-sm text-charcoal focus:border-forest-800 focus:outline-none focus:ring-2 focus:ring-forest-100"
           />
         </div>
-        <label className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-4 py-2 text-xs font-bold text-charcoal-800 shadow-card cursor-pointer">
+        <label className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2 text-xs font-medium text-charcoal shadow-surface cursor-pointer">
           <input
             type="checkbox"
             checked={dietaryOnly}
             onChange={(e) => setDietaryOnly(e.target.checked)}
-            className="accent-emerald-600"
+            className="accent-forest-800"
           />
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+          <ShieldCheck className="h-3.5 w-3.5 text-forest-700" />
           Safe for my profile only
         </label>
       </div>
 
-      {notice && (
-        <div
-          className={`mb-4 rounded-2xl border p-3 text-xs font-semibold animate-fade-up ${
-            notice.type === "ok"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-red-200 bg-red-50 text-red-700"
-          }`}
-        >
-          {notice.text}
-        </div>
-      )}
-
-      {/* Dish Cards */}
-      <div className="grid gap-3.5 md:grid-cols-2">
-        {filteredDishes.map((d) => {
-          const qty = getCartQty(d.id);
-          const blocked = d.safe_for_user === false;
-          return (
-            <div
-              key={d.id}
-              className={`rounded-3xl border p-4 bg-white shadow-card flex gap-3.5 transition ${
-                blocked
-                  ? "border-red-100 bg-red-50/15 opacity-90"
-                  : "border-zinc-200/80 hover:border-twiggy-200 hover:shadow-soft"
-              }`}
-            >
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-cream-50 text-4xl">
-                {getDishEmoji(d.name, restaurant.cuisine)}
-              </div>
-
-              <div className="flex-1 min-w-0 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <DietBadge diet={d.veg_type} jain={d.jain_friendly} compact />
-                      <h3 className="text-sm font-extrabold text-charcoal-900 truncate">{d.name}</h3>
-                    </div>
-                    <span className="text-sm font-extrabold text-charcoal-900 shrink-0">
-                      ₹{d.price}
-                    </span>
-                  </div>
-
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-zinc-500">
-                    <span className="inline-flex items-center gap-0.5 font-semibold text-charcoal-700">
-                      <Star className="h-3 w-3 fill-amber-500 text-amber-500" /> {d.rating}
-                    </span>
-                    <span className="inline-flex items-center gap-0.5">
-                      <Clock className="h-3 w-3 text-twiggy-500" /> {d.estimated_eta_minutes}m
-                    </span>
-                    {d.spice_level > 0 && (
-                      <span className="inline-flex items-center gap-0.5 text-orange-600 font-semibold">
-                        <Flame className="h-3 w-3" /> {d.spice_level}/5
-                      </span>
-                    )}
-                  </div>
-
-                  {blocked && d.policy_notes?.[0] && (
-                    <p className="mt-1.5 text-[11px] font-medium text-red-600 inline-flex items-center gap-1 line-clamp-1">
-                      <ShieldAlert className="h-3 w-3 shrink-0" /> {d.policy_notes[0]}
-                    </p>
-                  )}
-                </div>
-
-                <div className="mt-2.5 flex items-center justify-between">
-                  <div className="flex flex-wrap gap-1">
-                    {d.allergens.slice(0, 2).map((a) => (
-                      <span
-                        key={a}
-                        className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold text-zinc-600"
-                      >
-                        {a}
-                      </span>
-                    ))}
-                    {d.allergen_status === "UNKNOWN" && (
-                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                        Unknown allergens
-                      </span>
-                    )}
-                  </div>
-
-                  {qty > 0 ? (
-                    <div className="inline-flex items-center gap-1 rounded-full border border-twiggy-200 bg-twiggy-50 p-0.5">
-                      <button
-                        type="button"
-                        disabled={busyId === d.id}
-                        onClick={() => void updateDish(d, qty - 1)}
-                        className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-twiggy-600 shadow-sm hover:bg-twiggy-100"
-                      >
-                        <Minus className="h-3.5 w-3.5" />
-                      </button>
-                      <span className="w-5 text-center text-xs font-extrabold text-twiggy-700">
-                        {qty}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={busyId === d.id}
-                        onClick={() => void updateDish(d, qty + 1)}
-                        className="flex h-7 w-7 items-center justify-center rounded-full bg-twiggy-500 text-white shadow-sm hover:bg-twiggy-600"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={busyId === d.id}
-                      onClick={() => void updateDish(d, 1)}
-                      className={`inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-xs font-bold transition shadow-sm ${
-                        blocked
-                          ? "border border-zinc-200 bg-zinc-100 text-zinc-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200"
-                          : "bg-twiggy-500 text-white hover:bg-twiggy-600 active:scale-95"
-                      }`}
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      {busyId === d.id ? "..." : "Add"}
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          );
-        })}
+      <div className="grid gap-4 md:grid-cols-2">
+        {filteredDishes.map((d) => (
+          <FoodCard
+            key={d.id}
+            dish={d}
+            cuisine={restaurant.cuisine}
+            quantity={getCartQty(d.id)}
+            busy={busyId === d.id}
+            onUpdateQty={(nextQty) => void updateDish(d, nextQty)}
+          />
+        ))}
       </div>
-    </div>
+    </motion.div>
   );
 };

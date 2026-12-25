@@ -1,10 +1,33 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles } from "lucide-react";
+import { motion } from "framer-motion";
+import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { TurnstileWidget } from "../components/TurnstileWidget";
+import { BrandLogo } from "../components/ui/BrandLogo";
+import { Button, FoodImage, Input } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
+import { FOOD_PHOTOS } from "../lib/foodMedia";
+
+const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
+
+const DIET_OPTIONS = [
+  { id: "veg", label: "Vegetarian", desc: "No meat or eggs" },
+  { id: "jain", label: "Jain", desc: "Strictly Jain-friendly" },
+  { id: "eggetarian", label: "Eggetarian", desc: "Veg plus eggs" },
+  { id: "nonveg", label: "Non-veg", desc: "All dishes allowed" },
+];
+
+const ALLERGENS = [
+  { id: "peanut", label: "Peanuts" },
+  { id: "tree_nut", label: "Tree nuts" },
+  { id: "dairy", label: "Dairy" },
+  { id: "gluten", label: "Gluten" },
+  { id: "soy", label: "Soy" },
+  { id: "egg", label: "Egg" },
+  { id: "shellfish", label: "Shellfish" },
+];
 
 interface AuthConfig {
   googleEnabled: boolean;
@@ -22,66 +45,69 @@ function useAuthConfig(): AuthConfig {
   });
 
   useEffect(() => {
-    void api
-      .authConfig()
-      .then(setCfg)
-      .catch(() => {
-        // Keep safe defaults if config endpoint temporarily unavailable
-      });
+    void api.authConfig().then(setCfg).catch(() => {});
   }, []);
 
   return cfg;
 }
 
-const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
+const AuthVisualPanel: React.FC<{ headline: string; description: string }> = ({
+  headline,
+  description,
+}) => (
+  <div className="hidden lg:flex flex-col justify-between bg-forest-800 text-white p-10 xl:p-12 relative overflow-hidden">
+    <div className="absolute inset-0 opacity-20">
+      <FoodImage src={FOOD_PHOTOS.thali} alt="Indian food spread" className="h-full w-full" />
+    </div>
+    <div className="absolute inset-0 bg-gradient-to-t from-forest-900 via-forest-800/90 to-forest-800/80" />
 
-const DIET_OPTIONS = [
-  { id: "veg", label: "Veg", emoji: "🟢", desc: "Plant & dairy" },
-  { id: "jain", label: "Jain", emoji: "🌿", desc: "Strictly Jain" },
-  { id: "eggetarian", label: "Egg", emoji: "🟡", desc: "Veg + eggs" },
-  { id: "nonveg", label: "Non-Veg", emoji: "🔴", desc: "All dishes" },
-];
-
-const ALLERGENS = [
-  { id: "peanut", label: "Peanuts", emoji: "🥜" },
-  { id: "tree_nut", label: "Tree nuts", emoji: "🌰" },
-  { id: "dairy", label: "Dairy", emoji: "🥛" },
-  { id: "gluten", label: "Gluten", emoji: "🌾" },
-  { id: "soy", label: "Soy", emoji: "🫘" },
-  { id: "egg", label: "Egg", emoji: "🥚" },
-  { id: "shellfish", label: "Shellfish", emoji: "🦐" },
-];
-
-const SideShowcase: React.FC<{ headline: string; subtext: string }> = ({ headline, subtext }) => (
-  <div className="hidden lg:flex flex-col justify-between rounded-[2rem] bg-gradient-to-br from-twiggy-500 via-orange-500 to-amber-500 p-10 text-white shadow-soft relative overflow-hidden">
-    <div className="pointer-events-none absolute -bottom-16 -right-16 h-64 w-64 rounded-full bg-white/15 blur-2xl" />
-    <Link to="/" className="relative flex items-center gap-2.5 w-fit">
-      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/20 backdrop-blur">
-        <Sparkles className="h-5 w-5 text-white" />
-      </div>
-      <span className="text-xl font-extrabold tracking-tight">twiggy genie</span>
-    </Link>
-
-    <div className="relative my-10 space-y-5">
-      <div className="text-5xl">🍛 🥞 🍜</div>
-      <h2 className="text-3xl font-extrabold leading-tight">{headline}</h2>
-      <p className="text-sm text-orange-50/90 leading-relaxed max-w-sm">{subtext}</p>
-      <div className="space-y-2.5 pt-2">
-        {[
-          "Allergen & diet rules enforced on every order",
-          "English, Hinglish & voice ordering support",
-          "Live order tracking with transparent billing",
-        ].map((line) => (
-          <div key={line} className="flex items-center gap-2 text-xs font-semibold text-white">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-amber-100" />
-            {line}
-          </div>
-        ))}
-      </div>
+    <div className="relative z-10">
+      <Link to="/">
+        <BrandLogo tone="light" showTagline />
+      </Link>
     </div>
 
-    <div className="relative flex items-center gap-2 text-[11px] font-semibold text-orange-50/90">
-      <ShieldCheck className="h-4 w-4" /> Protected by Model Context Protocol (MCP)
+    <div className="relative z-10 space-y-6 my-10">
+      <div className="grid grid-cols-3 gap-2.5">
+        <FoodImage
+          src={FOOD_PHOTOS.biryani}
+          alt="Biryani"
+          className="aspect-[4/3] rounded-xl border border-white/15"
+        />
+        <FoodImage
+          src={FOOD_PHOTOS.southIndian}
+          alt="South Indian"
+          className="aspect-[4/3] rounded-xl border border-white/15"
+        />
+        <FoodImage
+          src={FOOD_PHOTOS.northIndian}
+          alt="North Indian"
+          className="aspect-[4/3] rounded-xl border border-white/15"
+        />
+      </div>
+
+      <h2 className="font-heading text-3xl font-bold leading-tight tracking-tight max-w-md">
+        {headline}
+      </h2>
+      <p className="text-sm text-forest-100/90 leading-relaxed max-w-md">{description}</p>
+
+      <ul className="space-y-3 pt-1">
+        {[
+          "Allergen and dietary checks enforced on every order",
+          "Conversational ordering powered by Gemini & MCP",
+          "Transparent pricing with single-use order confirmation",
+        ].map((item) => (
+          <li key={item} className="flex items-start gap-2.5 text-xs text-sage-100">
+            <CheckCircle2 className="h-4 w-4 text-[#F8B690] shrink-0 mt-0.5" />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div className="relative z-10 flex items-center gap-2 text-[11px] text-forest-200">
+      <ShieldCheck className="h-4 w-4 text-[#F8B690]" />
+      Secured with JWT, Cloudflare Turnstile &amp; Google OAuth 2.0
     </div>
   </div>
 );
@@ -97,15 +123,13 @@ export const LoginPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const onCaptchaToken = useCallback((token: string | null) => {
-    setCaptchaToken(token);
-  }, []);
+  const onCaptchaToken = useCallback((token: string | null) => setCaptchaToken(token), []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (authConfig.captchaEnabled && !captchaToken) {
-      setError("Please complete the CAPTCHA check first.");
+      setError("Please complete the CAPTCHA verification first.");
       return;
     }
     setBusy(true);
@@ -113,7 +137,7 @@ export const LoginPage: React.FC = () => {
       await login(email, password, captchaToken ?? undefined);
       navigate("/app");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      setError(err instanceof Error ? err.message : "Could not sign in.");
       if (authConfig.captchaEnabled) setCaptchaReset((n) => n + 1);
     } finally {
       setBusy(false);
@@ -123,7 +147,7 @@ export const LoginPage: React.FC = () => {
   const handleGoogleCredential = async (credential: string) => {
     setError(null);
     if (authConfig.captchaEnabled && !captchaToken) {
-      setError("Please complete the CAPTCHA check before signing in with Google.");
+      setError("Please complete the CAPTCHA verification before signing in with Google.");
       return;
     }
     setBusy(true);
@@ -131,7 +155,7 @@ export const LoginPage: React.FC = () => {
       await loginWithGoogle({ credential, captchaToken: captchaToken ?? undefined });
       navigate("/app");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Google Sign-In failed");
+      setError(err instanceof Error ? err.message : "Google Sign-In failed.");
       if (authConfig.captchaEnabled) setCaptchaReset((n) => n + 1);
     } finally {
       setBusy(false);
@@ -145,62 +169,61 @@ export const LoginPage: React.FC = () => {
       await loginAsEval({ diet, allergens, city, budget: 500 });
       navigate("/app");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to start instant session");
+      setError(err instanceof Error ? err.message : "Failed to create demo session.");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-cream-50 flex items-center justify-center p-4 sm:p-8">
-      <div className="w-full max-w-4xl grid lg:grid-cols-2 gap-6 items-stretch">
-        <SideShowcase
-          headline="Welcome back, hungry?"
-          subtext="Sign in to pick up where you left off—your diet, allergens, past orders, and live cart are waiting."
-        />
+    <div className="min-h-screen grid lg:grid-cols-2 bg-ivory">
+      <AuthVisualPanel
+        headline="Welcome back to your personal food concierge."
+        description="Sign in to access your saved preferences, live cart, order history, and conversations with Genie."
+      />
 
-        <div className="rounded-[2rem] border border-zinc-200/80 bg-white p-7 sm:p-10 shadow-soft flex flex-col justify-center">
-          <Link to="/" className="lg:hidden flex items-center gap-2 mb-6">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-twiggy-500 text-white">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <span className="font-extrabold text-charcoal-900">
-              twiggy <span className="text-twiggy-500">genie</span>
-            </span>
-          </Link>
+      <div className="flex items-center justify-center p-6 sm:p-10">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className="w-full max-w-md rounded-2xl border border-border bg-white p-7 sm:p-9 shadow-surface"
+        >
+          <div className="lg:hidden mb-6">
+            <Link to="/">
+              <BrandLogo showTagline />
+            </Link>
+          </div>
 
-          <h1 className="text-2xl font-extrabold text-charcoal-900">Sign in</h1>
-          <p className="text-sm text-zinc-500 mt-1">
-            Demo credentials are pre-filled so you can explore right away.
+          <h1 className="font-heading text-2xl font-bold text-charcoal">Sign in</h1>
+          <p className="text-sm text-charcoal-500 mt-1">
+            Enter your account details to continue ordering.
           </p>
 
           {error && (
-            <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
+            <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
               {error}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-zinc-700 mb-1.5">Email address</label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-2xl border border-zinc-200 bg-cream-50 px-4 py-3 text-sm focus:border-twiggy-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-twiggy-100 transition"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-zinc-700 mb-1.5">Password</label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-2xl border border-zinc-200 bg-cream-50 px-4 py-3 text-sm focus:border-twiggy-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-twiggy-100 transition"
-              />
-            </div>
+            <Input
+              id="login-email"
+              label="Email address"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <Input
+              id="login-password"
+              label="Password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+
             {authConfig.captchaEnabled && authConfig.turnstileSiteKey && (
               <div className="pt-1">
                 <TurnstileWidget
@@ -210,22 +233,25 @@ export const LoginPage: React.FC = () => {
                 />
               </div>
             )}
-            <button
+
+            <Button
               type="submit"
-              disabled={busy || (authConfig.captchaEnabled && !captchaToken)}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-twiggy-500 to-twiggy-600 py-3.5 text-sm font-bold text-white shadow-glow hover:from-twiggy-600 hover:to-twiggy-700 disabled:opacity-60 transition"
+              variant="primary"
+              size="lg"
+              loading={busy}
+              disabled={authConfig.captchaEnabled && !captchaToken}
+              className="w-full"
             >
-              {busy ? "Signing in..." : "Sign in to Genie"}
-              <ArrowRight className="h-4 w-4" />
-            </button>
+              Sign in
+            </Button>
           </form>
 
           {authConfig.googleEnabled && authConfig.googleClientId && (
-            <div className="mt-4 space-y-3">
-              <div className="flex items-center gap-3 text-[11px] font-semibold text-zinc-400">
-                <span className="h-px flex-1 bg-zinc-200" />
+            <div className="mt-5 space-y-3">
+              <div className="flex items-center gap-3 text-[11px] font-medium text-charcoal-500">
+                <span className="h-px flex-1 bg-border" />
                 OR
-                <span className="h-px flex-1 bg-zinc-200" />
+                <span className="h-px flex-1 bg-border" />
               </div>
               <GoogleSignInButton
                 clientId={authConfig.googleClientId}
@@ -235,37 +261,39 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
-          <div className="mt-6 pt-5 border-t border-zinc-100">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-2.5">
-              Or try a fresh one-click profile
+          <div className="mt-6 pt-5 border-t border-border">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-charcoal-500 mb-2.5">
+              Quick evaluator profiles
             </p>
             <div className="grid grid-cols-2 gap-2.5">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 disabled={busy}
-                onClick={() => quickEval("veg", ["peanut"], "Bengaluru")}
-                className="rounded-2xl border border-zinc-200 bg-cream-50 px-3 py-2.5 text-xs font-bold text-charcoal-800 hover:border-twiggy-300 hover:bg-twiggy-50 transition"
+                onClick={() => void quickEval("veg", ["peanut"], "Bengaluru")}
               >
-                🟢 Veg · Bengaluru
-              </button>
-              <button
+                Veg · Bengaluru
+              </Button>
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 disabled={busy}
-                onClick={() => quickEval("jain", ["gluten"], "Delhi")}
-                className="rounded-2xl border border-zinc-200 bg-cream-50 px-3 py-2.5 text-xs font-bold text-charcoal-800 hover:border-emerald-300 hover:bg-emerald-50 transition"
+                onClick={() => void quickEval("jain", ["gluten"], "Delhi")}
               >
-                🌿 Jain · Delhi
-              </button>
+                Jain · Delhi
+              </Button>
             </div>
           </div>
 
-          <p className="mt-6 text-center text-xs text-zinc-500">
+          <p className="mt-6 text-center text-xs text-charcoal-500">
             New to Twiggy Genie?{" "}
-            <Link to="/register" className="font-bold text-twiggy-600 hover:underline">
-              Create your food profile
+            <Link to="/register" className="font-semibold text-forest-800 hover:underline">
+              Create an account
             </Link>
           </p>
-        </div>
+        </motion.div>
       </div>
     </div>
   );
@@ -288,9 +316,7 @@ export const RegisterPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const onCaptchaToken = useCallback((token: string | null) => {
-    setCaptchaToken(token);
-  }, []);
+  const onCaptchaToken = useCallback((token: string | null) => setCaptchaToken(token), []);
 
   const toggleAllergen = (a: string) => {
     setAllergens((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]));
@@ -300,7 +326,7 @@ export const RegisterPage: React.FC = () => {
     e.preventDefault();
     setError(null);
     if (authConfig.captchaEnabled && !captchaToken) {
-      setError("Please complete the CAPTCHA check first.");
+      setError("Please complete the CAPTCHA verification first.");
       return;
     }
     setBusy(true);
@@ -318,7 +344,7 @@ export const RegisterPage: React.FC = () => {
       });
       navigate("/app");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed");
+      setError(err instanceof Error ? err.message : "Registration failed.");
       if (authConfig.captchaEnabled) setCaptchaReset((n) => n + 1);
     } finally {
       setBusy(false);
@@ -328,7 +354,7 @@ export const RegisterPage: React.FC = () => {
   const handleGoogleCredential = async (credential: string) => {
     setError(null);
     if (authConfig.captchaEnabled && !captchaToken) {
-      setError("Please complete the CAPTCHA check before signing up with Google.");
+      setError("Please complete the CAPTCHA verification before signing up with Google.");
       return;
     }
     setBusy(true);
@@ -343,7 +369,7 @@ export const RegisterPage: React.FC = () => {
       });
       navigate("/app");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Google Sign-Up failed");
+      setError(err instanceof Error ? err.message : "Google Sign-Up failed.");
       if (authConfig.captchaEnabled) setCaptchaReset((n) => n + 1);
     } finally {
       setBusy(false);
@@ -351,52 +377,55 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-cream-50 flex items-center justify-center p-4 sm:p-8">
-      <div className="w-full max-w-5xl grid lg:grid-cols-[0.85fr_1.15fr] gap-6 items-stretch">
-        <SideShowcase
-          headline="Personalize your palate in 20 seconds."
-          subtext="Tell Genie what you eat and what you avoid—we'll automatically hide unsafe dishes and tailor every recommendation."
-        />
+    <div className="min-h-screen grid lg:grid-cols-[0.88fr_1.12fr] bg-ivory">
+      <AuthVisualPanel
+        headline="Tell Genie what you eat once. Enjoy safer ordering every time."
+        description="Your dietary preference, allergen exclusions, city, and budget are enforced automatically across every search and checkout."
+      />
 
-        <div className="rounded-[2rem] border border-zinc-200/80 bg-white p-7 sm:p-9 shadow-soft">
-          <Link to="/" className="lg:hidden flex items-center gap-2 mb-4">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-twiggy-500 text-white">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <span className="font-extrabold text-charcoal-900">
-              twiggy <span className="text-twiggy-500">genie</span>
-            </span>
-          </Link>
+      <div className="flex items-center justify-center p-6 sm:p-10">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className="w-full max-w-xl rounded-2xl border border-border bg-white p-7 sm:p-9 shadow-surface"
+        >
+          <div className="lg:hidden mb-5">
+            <Link to="/">
+              <BrandLogo showTagline />
+            </Link>
+          </div>
 
-          <h1 className="text-2xl font-extrabold text-charcoal-900">Create your account</h1>
-          <p className="text-sm text-zinc-500 mt-1">
-            We&apos;ll enforce these preferences automatically on every meal.
+          <h1 className="font-heading text-2xl font-bold text-charcoal">Create account</h1>
+          <p className="text-sm text-charcoal-500 mt-1">
+            Set up your food profile to get started.
           </p>
 
           {error && (
-            <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
+            <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
               {error}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            <div className="grid sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-bold text-zinc-700 mb-1">Full name</label>
-                <input
-                  required
-                  placeholder="Aarav Mehta"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full rounded-2xl border border-zinc-200 bg-cream-50 px-3.5 py-2.5 text-sm focus:border-twiggy-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-twiggy-100"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-zinc-700 mb-1">City</label>
+            <div className="grid sm:grid-cols-2 gap-3.5">
+              <Input
+                id="reg-name"
+                label="Full name"
+                required
+                placeholder="Aarav Mehta"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+              <div className="space-y-1.5">
+                <label htmlFor="reg-city" className="block text-xs font-medium text-charcoal-600">
+                  City
+                </label>
                 <select
+                  id="reg-city"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="w-full rounded-2xl border border-zinc-200 bg-cream-50 px-3.5 py-2.5 text-sm focus:border-twiggy-500 focus:bg-white focus:outline-none"
+                  className="w-full h-10 rounded-[10px] border border-border bg-white px-3 text-sm text-charcoal focus:border-forest-800 focus:outline-none focus:ring-2 focus:ring-forest-100"
                 >
                   {CITIES.map((c) => (
                     <option key={c} value={c}>
@@ -407,83 +436,78 @@ export const RegisterPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-bold text-zinc-700 mb-1">Email</label>
-                <input
-                  type="email"
-                  required
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-2xl border border-zinc-200 bg-cream-50 px-3.5 py-2.5 text-sm focus:border-twiggy-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-twiggy-100"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-zinc-700 mb-1">Password</label>
-                <input
-                  type="password"
-                  minLength={6}
-                  required
-                  placeholder="At least 6 characters"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-2xl border border-zinc-200 bg-cream-50 px-3.5 py-2.5 text-sm focus:border-twiggy-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-twiggy-100"
-                />
-              </div>
+            <div className="grid sm:grid-cols-2 gap-3.5">
+              <Input
+                id="reg-email"
+                label="Email address"
+                type="email"
+                required
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              <Input
+                id="reg-password"
+                label="Password"
+                type="password"
+                minLength={6}
+                required
+                placeholder="At least 6 characters"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
             </div>
 
-            <div className="grid sm:grid-cols-[1.5fr_1fr] gap-3">
-              <div>
-                <label className="block text-xs font-bold text-zinc-700 mb-1">Delivery address</label>
-                <input
-                  placeholder="42 Indiranagar 100ft Rd"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="w-full rounded-2xl border border-zinc-200 bg-cream-50 px-3.5 py-2.5 text-sm focus:border-twiggy-500 focus:bg-white focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-zinc-700 mb-1">Budget (₹)</label>
-                <input
-                  type="number"
-                  min={50}
-                  max={50000}
-                  value={budget}
-                  onChange={(e) => setBudget(Number(e.target.value))}
-                  className="w-full rounded-2xl border border-zinc-200 bg-cream-50 px-3.5 py-2.5 text-sm focus:border-twiggy-500 focus:bg-white focus:outline-none"
-                />
-              </div>
+            <div className="grid sm:grid-cols-[1.5fr_1fr] gap-3.5">
+              <Input
+                id="reg-address"
+                label="Delivery address"
+                placeholder="42 Indiranagar 100ft Rd"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+              />
+              <Input
+                id="reg-budget"
+                label="Default budget (₹)"
+                type="number"
+                min={50}
+                max={50000}
+                value={budget}
+                onChange={(e) => setBudget(Number(e.target.value))}
+              />
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-zinc-700 mb-2">Dietary preference</label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {DIET_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setDiet(opt.id)}
-                    className={`rounded-2xl border p-2.5 text-left transition ${
-                      diet === opt.id
-                        ? "border-twiggy-500 bg-twiggy-50 ring-2 ring-twiggy-100"
-                        : "border-zinc-200 bg-cream-50 hover:bg-zinc-50"
-                    }`}
-                  >
-                    <p className="text-sm font-bold text-charcoal-900">
-                      {opt.emoji} {opt.label}
-                    </p>
-                    <p className="text-[10px] text-zinc-500">{opt.desc}</p>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-zinc-700 mb-2">
-                Allergens to strictly block
+            <div className="space-y-2">
+              <label className="block text-xs font-medium text-charcoal-600">
+                Dietary preference
               </label>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {DIET_OPTIONS.map((opt) => {
+                  const selected = diet === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setDiet(opt.id)}
+                      className={`rounded-xl border p-3 text-left transition ${
+                        selected
+                          ? "border-forest-800 bg-sage-100 ring-1 ring-forest-800"
+                          : "border-border bg-white hover:bg-sage-50"
+                      }`}
+                    >
+                      <p className="text-xs font-semibold text-charcoal">{opt.label}</p>
+                      <p className="text-[10px] text-charcoal-500 mt-0.5">{opt.desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs font-medium text-charcoal-600">
+                Allergens to strictly exclude
+              </label>
+              <div className="flex flex-wrap gap-1.5">
                 {ALLERGENS.map((a) => {
                   const selected = allergens.includes(a.id);
                   return (
@@ -491,13 +515,13 @@ export const RegisterPage: React.FC = () => {
                       key={a.id}
                       type="button"
                       onClick={() => toggleAllergen(a.id)}
-                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border transition ${
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
                         selected
-                          ? "border-red-300 bg-red-50 text-red-700 shadow-sm"
-                          : "border-zinc-200 bg-cream-50 text-zinc-600 hover:bg-zinc-100"
+                          ? "border-red-300 bg-red-50 text-red-700"
+                          : "border-border bg-white text-charcoal-600 hover:bg-sage-50"
                       }`}
                     >
-                      {a.emoji} {a.label}
+                      {a.label}
                     </button>
                   );
                 })}
@@ -514,22 +538,24 @@ export const RegisterPage: React.FC = () => {
               </div>
             )}
 
-            <button
+            <Button
               type="submit"
-              disabled={busy || (authConfig.captchaEnabled && !captchaToken)}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-twiggy-500 to-twiggy-600 py-3.5 text-sm font-bold text-white shadow-glow hover:from-twiggy-600 hover:to-twiggy-700 disabled:opacity-60 transition"
+              variant="primary"
+              size="lg"
+              loading={busy}
+              disabled={authConfig.captchaEnabled && !captchaToken}
+              className="w-full"
             >
-              {busy ? "Creating your profile..." : "Create account & start ordering"}
-              <ArrowRight className="h-4 w-4" />
-            </button>
+              Create account
+            </Button>
           </form>
 
           {authConfig.googleEnabled && authConfig.googleClientId && (
-            <div className="mt-4 space-y-3">
-              <div className="flex items-center gap-3 text-[11px] font-semibold text-zinc-400">
-                <span className="h-px flex-1 bg-zinc-200" />
+            <div className="mt-5 space-y-3">
+              <div className="flex items-center gap-3 text-[11px] font-medium text-charcoal-500">
+                <span className="h-px flex-1 bg-border" />
                 OR
-                <span className="h-px flex-1 bg-zinc-200" />
+                <span className="h-px flex-1 bg-border" />
               </div>
               <GoogleSignInButton
                 clientId={authConfig.googleClientId}
@@ -539,13 +565,13 @@ export const RegisterPage: React.FC = () => {
             </div>
           )}
 
-          <p className="mt-5 text-center text-xs text-zinc-500">
+          <p className="mt-5 text-center text-xs text-charcoal-500">
             Already have an account?{" "}
-            <Link to="/login" className="font-bold text-twiggy-600 hover:underline">
+            <Link to="/login" className="font-semibold text-forest-800 hover:underline">
               Sign in
             </Link>
           </p>
-        </div>
+        </motion.div>
       </div>
     </div>
   );

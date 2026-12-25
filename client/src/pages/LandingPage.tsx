@@ -1,280 +1,217 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowRight,
-  Clock,
-  MessageSquareHeart,
-  ShieldCheck,
-  Sparkles,
-  Star,
-  Utensils,
-} from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowRight, CheckCircle2, Clock, ShieldCheck, Sparkles, Star } from "lucide-react";
+import { BrandLogo } from "../components/ui/BrandLogo";
+import { Button, FoodImage } from "../components/ui/Primitives";
+import { FOOD_PHOTOS } from "../lib/foodMedia";
 
-const CUISINE_STRIP = [
-  { emoji: "🍛", label: "Biryani" },
-  { emoji: "🥞", label: "South Indian" },
-  { emoji: "🍲", label: "North Indian" },
-  { emoji: "🍜", label: "Chinese" },
-  { emoji: "🌮", label: "Street Food" },
-  { emoji: "🥗", label: "Healthy" },
-  { emoji: "🦐", label: "Seafood" },
-  { emoji: "🍰", label: "Desserts" },
+const CUISINE_SHOWCASE = [
+  { name: "Biryani", meta: "Slow-cooked regional bowls", photo: FOOD_PHOTOS.biryani },
+  { name: "South Indian", meta: "Dosas, idlis & filter comfort", photo: FOOD_PHOTOS.southIndian },
+  { name: "North Indian", meta: "Rich curries & tandoor breads", photo: FOOD_PHOTOS.northIndian },
+  { name: "Healthy", meta: "Seasonal grain & salad bowls", photo: FOOD_PHOTOS.healthy },
 ];
 
 export const LandingPage: React.FC = () => {
   return (
-    <div className="min-h-screen bg-cream-50 text-charcoal-900 overflow-x-hidden">
-      {/* Glass Topbar */}
-      <header className="sticky top-0 z-30 border-b border-zinc-200/60 glass">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-6">
+    <div className="min-h-screen bg-ivory text-charcoal">
+      {/* Navigation */}
+      <header className="sticky top-0 z-30 border-b border-border bg-white/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+          <BrandLogo showTagline />
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-twiggy-400 to-twiggy-600 text-white shadow-glow">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div className="leading-none">
-              <span className="text-lg font-extrabold tracking-tight">twiggy </span>
-              <span className="text-lg font-extrabold tracking-tight text-twiggy-500">genie</span>
-            </div>
-          </div>
-          <div className="flex items-center gap-2.5">
-            <Link
-              to="/login"
-              className="rounded-full px-4 py-2 text-sm font-semibold text-charcoal-800 hover:bg-zinc-100 transition"
-            >
-              Sign in
+            <Link to="/login">
+              <Button variant="ghost" size="sm">
+                Sign in
+              </Button>
             </Link>
-            <Link
-              to="/register"
-              className="rounded-full bg-charcoal-900 px-5 py-2 text-sm font-bold text-white hover:bg-twiggy-600 transition shadow-sm"
-            >
-              Get started
+            <Link to="/register">
+              <Button variant="forest" size="sm">
+                Get started
+              </Button>
             </Link>
           </div>
         </div>
       </header>
 
       {/* Hero Section */}
-      <section className="relative mx-auto max-w-6xl px-5 sm:px-6 pt-12 pb-16 lg:pt-20 lg:pb-24">
-        <div className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-twiggy-200/40 blur-3xl" />
-        <div className="pointer-events-none absolute bottom-0 -left-24 h-72 w-72 rounded-full bg-amber-200/40 blur-3xl" />
-
-        <div className="relative grid gap-12 lg:grid-cols-[1.15fr_1fr] lg:items-center">
-          <div className="animate-fade-up">
-            <div className="inline-flex items-center gap-2 rounded-full border border-twiggy-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-twiggy-700 shadow-sm">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-              Allergen-safe AI food ordering across 6 Indian cities
+      <section className="mx-auto max-w-6xl px-5 sm:px-8 pt-12 pb-16 lg:pt-20 lg:pb-24">
+        <div className="grid gap-12 lg:grid-cols-[1.05fr_1fr] lg:items-center">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="inline-flex items-center gap-2 rounded-full bg-sage-100 border border-sage-200 px-3 py-1 text-xs font-medium text-forest-800">
+              <Sparkles className="h-3.5 w-3.5 text-tangerine-500" />
+              Powered by Gemini &amp; Model Context Protocol
             </div>
 
-            <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-charcoal-900 sm:text-6xl leading-[1.06]">
-              Just tell us what you&apos;re craving.{" "}
-              <span className="bg-gradient-to-r from-twiggy-500 to-orange-600 bg-clip-text text-transparent">
-                We&apos;ll handle the rest.
-              </span>
+            <h1 className="mt-6 font-heading text-4xl sm:text-5xl lg:text-[56px] font-bold tracking-tight text-charcoal leading-[1.08]">
+              Good food starts with a good{" "}
+              <span className="text-forest-800">conversation.</span>
             </h1>
 
-            <p className="mt-5 text-base sm:text-lg text-zinc-600 leading-relaxed max-w-xl">
-              Discover fresh meals in English or Hinglish, skip every dish with your allergens,
-              customize in seconds, and track your order live—all in one effortless chat.
+            <p className="mt-5 text-base text-charcoal-500 leading-relaxed max-w-lg">
+              Tell Twiggy Genie what you&apos;re craving across six Indian cities. It checks your
+              diet and allergens at the server, previews exact pricing, and tracks your meal live.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                to="/register"
-                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-twiggy-500 to-twiggy-600 px-7 py-3.5 text-sm font-bold text-white shadow-glow hover:from-twiggy-600 hover:to-twiggy-700 transition active:scale-[0.98]"
-              >
-                Start ordering free <ArrowRight className="h-4 w-4" />
+              <Link to="/login">
+                <Button variant="primary" size="lg">
+                  Open Twiggy Genie
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
               </Link>
-              <Link
-                to="/login"
-                className="inline-flex items-center gap-2 rounded-full border border-zinc-300 bg-white px-6 py-3.5 text-sm font-bold text-charcoal-900 hover:bg-zinc-50 hover:border-zinc-400 transition shadow-sm"
-              >
-                Try instant demo
+              <Link to="/register">
+                <Button variant="secondary" size="lg">
+                  Create food profile
+                </Button>
               </Link>
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-6 text-xs font-semibold text-zinc-500">
-              <span className="flex items-center gap-1.5">
-                <Utensils className="h-4 w-4 text-twiggy-500" /> 120 kitchens
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Star className="h-4 w-4 text-amber-500 fill-amber-500" /> 3,000 curated dishes
-              </span>
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" /> Powered by MCP
-              </span>
-            </div>
-          </div>
-
-          {/* Appetizing Interactive Preview Card */}
-          <div className="relative animate-fade-up">
-            <div className="rounded-[2rem] border border-zinc-200/80 bg-white p-5 shadow-soft space-y-4">
-              {/* Mock chat bubble */}
-              <div className="flex justify-end">
-                <div className="rounded-2xl rounded-tr-sm bg-charcoal-900 px-4 py-2.5 text-xs font-medium text-white shadow-sm">
-                  &ldquo;Spicy veg dinner under ₹300, no peanuts&rdquo;
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1 w-fit">
-                <ShieldCheck className="h-3.5 w-3.5" /> Filtered out peanuts &amp; non-veg automatically
-              </div>
-
-              {/* Dish preview cards */}
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  {
-                    emoji: "🥞",
-                    name: "Mysore Masala Dosa",
-                    rest: "Sweet Corner 85",
-                    price: "₹249",
-                    eta: "24 min",
-                    rating: "4.6",
-                    bg: "from-amber-400 to-orange-500",
-                  },
-                  {
-                    emoji: "🍛",
-                    name: "Hyderabadi Veg Biryani",
-                    rest: "Spice Garden",
-                    price: "₹279",
-                    eta: "28 min",
-                    rating: "4.7",
-                    bg: "from-orange-500 to-red-500",
-                  },
-                ].map((dish) => (
-                  <div
-                    key={dish.name}
-                    className="overflow-hidden rounded-2xl border border-zinc-100 bg-white shadow-card"
-                  >
-                    <div
-                      className={`h-24 bg-gradient-to-br ${dish.bg} flex items-center justify-center text-4xl relative`}
-                    >
-                      <span>{dish.emoji}</span>
-                      <span className="absolute top-2 right-2 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-charcoal-900 flex items-center gap-0.5 shadow-sm">
-                        <Star className="h-2.5 w-2.5 fill-amber-500 text-amber-500" />
-                        {dish.rating}
-                      </span>
-                    </div>
-                    <div className="p-3">
-                      <p className="text-xs font-bold text-charcoal-900 truncate">{dish.name}</p>
-                      <p className="text-[10px] text-zinc-500 truncate">{dish.rest}</p>
-                      <div className="mt-2 flex items-center justify-between">
-                        <span className="text-xs font-extrabold text-charcoal-900">{dish.price}</span>
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-twiggy-600">
-                          <Clock className="h-2.5 w-2.5" /> {dish.eta}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Floating live status toast */}
-            <div className="hidden sm:flex items-center gap-3 absolute -bottom-5 -left-6 rounded-2xl border border-zinc-100 bg-white px-4 py-3 shadow-soft animate-float">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-lg">
-                🛵
+            <div className="mt-9 pt-6 border-t border-border grid grid-cols-3 gap-6 max-w-md">
+              <div>
+                <p className="font-heading text-xl font-bold text-forest-800 tabular-nums">120</p>
+                <p className="text-xs text-charcoal-500 mt-0.5">Verified kitchens</p>
               </div>
               <div>
-                <p className="text-xs font-bold text-charcoal-900">Order out for delivery</p>
-                <p className="text-[11px] text-emerald-600 font-semibold">Arriving in 12 mins · Live</p>
+                <p className="font-heading text-xl font-bold text-forest-800 tabular-nums">3,000</p>
+                <p className="text-xs text-charcoal-500 mt-0.5">Indexed dishes</p>
+              </div>
+              <div>
+                <p className="font-heading text-xl font-bold text-forest-800">8 tools</p>
+                <p className="text-xs text-charcoal-500 mt-0.5">Remote MCP</p>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
+          </motion.div>
 
-      {/* Cuisine Strip */}
-      <section className="border-y border-zinc-200/70 bg-white py-6">
-        <div className="mx-auto max-w-6xl px-5 sm:px-6 flex items-center gap-3 overflow-x-auto no-scrollbar">
-          {CUISINE_STRIP.map((c) => (
-            <Link
-              key={c.label}
-              to="/login"
-              className="shrink-0 inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-cream-50 px-4 py-2 text-xs font-bold text-charcoal-800 hover:border-twiggy-300 hover:bg-twiggy-50 hover:text-twiggy-700 transition"
-            >
-              <span className="text-base">{c.emoji}</span>
-              {c.label}
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* How It Works */}
-      <section className="mx-auto max-w-6xl px-5 sm:px-6 py-20">
-        <div className="text-center max-w-xl mx-auto">
-          <p className="text-xs font-bold uppercase tracking-widest text-twiggy-500">
-            Simple &amp; safe by design
-          </p>
-          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-charcoal-900">
-            From craving to doorstep in 3 steps
-          </h2>
-        </div>
-
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {[
-            {
-              step: "01",
-              icon: MessageSquareHeart,
-              color: "bg-twiggy-50 text-twiggy-600",
-              title: "Ask naturally",
-              desc: "Chat in English, Hinglish, or voice. Say “light Jain lunch” or “spicy veg under ₹300” and tap + Add right inside chat.",
-            },
-            {
-              step: "02",
-              icon: ShieldCheck,
-              color: "bg-emerald-50 text-emerald-600",
-              title: "Automatic safety checks",
-              desc: "Every dish is checked against your diet, allergens, restaurant status, and real server-side prices before you ever confirm.",
-            },
-            {
-              step: "03",
-              icon: Clock,
-              color: "bg-amber-50 text-amber-600",
-              title: "Confirm once, track live",
-              desc: "Review a clear bill with exact GST and ETA, confirm securely, and watch every stage update in real time.",
-            },
-          ].map((item) => (
-            <div
-              key={item.step}
-              className="group rounded-3xl border border-zinc-200/80 bg-white p-7 shadow-card hover:shadow-soft hover:-translate-y-1 transition"
-            >
-              <div className="flex items-center justify-between">
-                <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${item.color}`}>
-                  <item.icon className="h-6 w-6" />
+          {/* Editorial Photo Collage */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-12 gap-3"
+          >
+            <div className="col-span-8 row-span-2 relative rounded-2xl overflow-hidden border border-border shadow-elevated aspect-[4/4.3]">
+              <FoodImage
+                src={FOOD_PHOTOS.heroSpread}
+                alt="Curated Indian meal spread"
+                className="h-full w-full"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-forest-900/75 via-transparent to-transparent" />
+              <div className="absolute bottom-4 left-4 right-4 text-white">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur px-2.5 py-0.5 text-[10px] font-medium mb-2">
+                  <ShieldCheck className="h-3 w-3 text-[#F8B690]" />
+                  Allergen &amp; diet verified
                 </div>
-                <span className="text-xs font-extrabold text-zinc-300">{item.step}</span>
+                <p className="font-heading text-base font-semibold">
+                  Filtered automatically around your profile
+                </p>
               </div>
-              <h3 className="mt-5 text-lg font-extrabold text-charcoal-900">{item.title}</h3>
-              <p className="mt-2 text-sm text-zinc-600 leading-relaxed">{item.desc}</p>
             </div>
-          ))}
+            <div className="col-span-4 rounded-2xl overflow-hidden border border-border shadow-surface aspect-square">
+              <FoodImage src={FOOD_PHOTOS.dosa} alt="Masala dosa" className="h-full w-full" />
+            </div>
+            <div className="col-span-4 rounded-2xl overflow-hidden border border-border shadow-surface aspect-square">
+              <FoodImage src={FOOD_PHOTOS.paneer} alt="Paneer curry" className="h-full w-full" />
+            </div>
+            <div className="col-span-12 rounded-2xl bg-white border border-border p-4 shadow-surface flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sage-100 text-forest-800">
+                  <Clock className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-charcoal truncate">
+                    “Find spicy veg under ₹300, no peanuts”
+                  </p>
+                  <p className="text-[11px] text-charcoal-500 mt-0.5">
+                    3 safe options · ~24 min arrival · confirmed before ordering
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-forest-800 px-2.5 py-1 text-[10px] font-semibold text-white">
+                <Star className="h-3 w-3 fill-tangerine-500 text-tangerine-500" /> 4.7
+              </span>
+            </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* Final CTA Banner */}
-      <section className="mx-auto max-w-6xl px-5 sm:px-6 pb-20">
-        <div className="rounded-[2.25rem] bg-gradient-to-br from-charcoal-900 via-charcoal-800 to-zinc-900 p-10 sm:p-14 text-center text-white shadow-soft relative overflow-hidden">
-          <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-64 w-96 rounded-full bg-twiggy-500/25 blur-3xl" />
-          <h2 className="relative text-3xl sm:text-4xl font-extrabold tracking-tight">
-            Hungry? Let Genie pick your next favourite meal.
-          </h2>
-          <p className="relative mt-3 text-sm sm:text-base text-zinc-300 max-w-lg mx-auto">
-            Try a pre-configured vegetarian profile in one click—or create your own custom diet &amp;
-            allergen preferences in 20 seconds.
-          </p>
-          <div className="relative mt-7 flex flex-wrap justify-center gap-3">
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-2 rounded-full bg-twiggy-500 px-7 py-3 text-sm font-bold text-white hover:bg-twiggy-400 transition shadow-glow"
-            >
-              Launch Twiggy Genie <ArrowRight className="h-4 w-4" />
+      {/* Curated Cuisines */}
+      <section className="border-t border-border bg-white py-16">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-forest-700">
+                Explore kitchens
+              </p>
+              <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-bold text-charcoal">
+                Discover your next favourite meal
+              </h2>
+            </div>
+            <Link to="/login" className="text-sm font-medium text-forest-800 hover:text-tangerine-500 transition">
+              Browse all cuisines →
             </Link>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+            {CUISINE_SHOWCASE.map((item) => (
+              <Link key={item.name} to="/login" className="group block">
+                <div className="aspect-[4/3] overflow-hidden rounded-2xl border border-border">
+                  <FoodImage
+                    src={item.photo}
+                    alt={item.name}
+                    className="h-full w-full transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+                <h3 className="mt-3 font-heading text-sm font-semibold text-charcoal group-hover:text-forest-800">
+                  {item.name}
+                </h3>
+                <p className="text-xs text-charcoal-500">{item.meta}</p>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-zinc-200/70 bg-white py-6 text-center text-xs text-zinc-500">
-        Twiggy Genie · India AI Open Round 2 · Built on Model Context Protocol (MCP) &amp; Google Gemini
+      {/* Trust Pillars */}
+      <section className="border-t border-border bg-sage-100/60 py-16">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div className="grid gap-6 md:grid-cols-3">
+            {[
+              {
+                title: "Server-enforced guardrails",
+                body: "Vegetarian, Jain, eggetarian, and allergen rules run through a centralized backend policy engine. Missing allergen metadata fails closed.",
+              },
+              {
+                title: "Cryptographic confirmations",
+                body: "Every order requires a single-use confirmation ID tied to your exact cart version and total. Orders above ₹2,000 require second explicit approval.",
+              },
+              {
+                title: "Open MCP architecture",
+                body: "Genie and external assistants like Claude Desktop, Cursor, and MCP Inspector connect to the exact same eight Streamable HTTP tools.",
+              },
+            ].map((p) => (
+              <div key={p.title} className="rounded-2xl border border-border bg-white p-6 shadow-surface">
+                <CheckCircle2 className="h-5 w-5 text-forest-700 mb-3" />
+                <h3 className="font-heading text-base font-semibold text-charcoal">{p.title}</h3>
+                <p className="mt-2 text-sm text-charcoal-500 leading-relaxed">{p.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <footer className="border-t border-border bg-white py-8">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8 flex flex-wrap items-center justify-between gap-4">
+          <BrandLogo size="sm" />
+          <p className="text-xs text-charcoal-500">
+            India AI Open Round 2 · Demo catalog (no real payments or deliveries)
+          </p>
+        </div>
       </footer>
     </div>
   );
