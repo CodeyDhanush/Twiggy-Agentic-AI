@@ -185,12 +185,12 @@ export const LoginPage: React.FC = () => {
         description="Sign in to access your saved preferences, live cart, order history, and conversations with Genie."
       />
 
-      <div className="flex items-center justify-center p-6 sm:p-10">
+      <div className="flex items-center justify-center p-4 sm:p-10 overflow-x-hidden">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35 }}
-          className="w-full max-w-md rounded-2xl border border-caramel/40 bg-cream p-7 sm:p-9 shadow-elevated"
+          className="w-full max-w-md rounded-2xl border border-caramel/40 bg-cream p-5 sm:p-9 shadow-elevated overflow-hidden"
         >
           <div className="lg:hidden mb-6">
             <Link to="/">
@@ -386,12 +386,12 @@ export const RegisterPage: React.FC = () => {
         description="Your dietary preference, allergen exclusions, city, and budget are enforced automatically across every search and checkout."
       />
 
-      <div className="flex items-center justify-center p-6 sm:p-10">
+      <div className="flex items-center justify-center p-4 sm:p-10 overflow-x-hidden">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35 }}
-          className="w-full max-w-xl rounded-2xl border border-caramel/40 bg-cream p-7 sm:p-9 shadow-elevated"
+          className="w-full max-w-xl rounded-2xl border border-caramel/40 bg-cream p-5 sm:p-9 shadow-elevated overflow-hidden"
         >
           <div className="lg:hidden mb-5">
             <Link to="/">

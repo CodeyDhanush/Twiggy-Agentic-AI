@@ -52,7 +52,7 @@ export const GoogleSignInButton: React.FC<Props> = ({
           if (res?.credential) callbackRef.current(res.credential);
         },
       });
-      const maxWidth = Math.min(320, Math.max(220, containerRef.current.clientWidth || 280));
+      const maxWidth = Math.min(312, Math.max(200, Math.floor((containerRef.current.clientWidth || 260) - 4)));
       window.google.accounts.id.renderButton(containerRef.current, {
         theme: "outline",
         size: "large",

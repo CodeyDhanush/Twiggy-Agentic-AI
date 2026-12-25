@@ -10,7 +10,7 @@ export const RestaurantCard: React.FC<{ restaurant: Restaurant; index?: number }
   restaurant: r,
   index = 0,
 }) => {
-  const media = getCuisinePhoto(r.cuisine, `${r.id}-${index}`);
+  const media = getCuisinePhoto(r.cuisine, index);
 
   return (
     <motion.div
