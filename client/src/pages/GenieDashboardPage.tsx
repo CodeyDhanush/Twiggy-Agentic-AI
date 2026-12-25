@@ -2,29 +2,35 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  AlertCircle,
   ArrowUp,
   Clock,
   Flame,
   Leaf,
+  Loader2,
   MessageSquarePlus,
   Mic,
-  MicOff,
   Plus,
+  RotateCcw,
   Salad,
   Search,
   ShieldCheck,
   Sparkles,
+  Square,
   Star,
   Trash2,
   UtensilsCrossed,
+  X,
 } from "lucide-react";
 import { CartPanel } from "../components/CartPanel";
 import { DietBadge } from "../components/DietBadge";
 import { ToolTraceCard } from "../components/ToolTraceCard";
 import { FoodImage, ToastNotification } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
+import { useVoiceOrdering } from "../hooks/useVoiceOrdering";
 import { api, streamGenieChat } from "../lib/api";
 import { getDishPhoto } from "../lib/foodMedia";
+import { VOICE_LANGUAGES, type VoiceLanguage } from "../lib/voiceSession";
 import type { ChatMessage, ConversationSummary, ToolTrace } from "../types";
 
 const PROMPT_CARDS = [
@@ -178,8 +184,10 @@ export const GenieDashboardPage: React.FC = () => {
   const [addingDishId, setAddingDishId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; tone: "default" | "success" | "error" } | null>(null);
   const [agentMode, setAgentMode] = useState<string>("gemini");
-  const [listening, setListening] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const sendingRef = useRef(false);
+  const lastSubmittedVoiceSessionRef = useRef<number>(-1);
+  const voiceMarkIdleRef = useRef<() => void>(() => {});
 
   const showToast = (msg: string, tone: "default" | "success" | "error" = "default") => {
     setToast({ msg, tone });
@@ -274,9 +282,10 @@ export const GenieDashboardPage: React.FC = () => {
     }
   };
 
-  const sendMessage = async (textToSend?: string) => {
+  const sendMessage = useCallback(async (textToSend?: string) => {
     const trimmed = (textToSend ?? input).trim();
-    if (!trimmed || sending) return;
+    if (!trimmed || sendingRef.current) return;
+    sendingRef.current = true;
     setInput("");
     setSending(true);
 
@@ -346,43 +355,53 @@ export const GenieDashboardPage: React.FC = () => {
         prev.map((m) => (m.id === assistantMsgId ? { ...m, content: msg } : m))
       );
     } finally {
+      sendingRef.current = false;
       setSending(false);
+      voiceMarkIdleRef.current();
     }
-  };
+  }, [activeConvId, input, loadConversations, setCart]);
 
-  const toggleVoice = () => {
-    const SpeechRec =
-      (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
-        .SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
+  const handleVoiceFinalTranscript = useCallback(
+    (transcript: string, sessionId: number) => {
+      // Session-level submission lock guarantees each voice session sends EXACTLY ONCE.
+      if (lastSubmittedVoiceSessionRef.current === sessionId) return;
+      lastSubmittedVoiceSessionRef.current = sessionId;
 
-    if (!SpeechRec) {
-      showToast("Voice input works best in Chrome or Edge.");
+      if (sendingRef.current) {
+        // If another request is already in flight, drop the text into the input safely instead of double-sending.
+        setInput(transcript);
+        voiceMarkIdleRef.current();
+        return;
+      }
+
+      void sendMessage(transcript);
+    },
+    [sendMessage]
+  );
+
+  const voice = useVoiceOrdering({
+    language: "en-IN",
+    onFinalTranscript: handleVoiceFinalTranscript,
+  });
+  voiceMarkIdleRef.current = voice.markIdle;
+
+  const handleMicClick = () => {
+    if (voice.status === "listening" || voice.status === "requesting_permission") {
+      voice.stop();
       return;
     }
-    if (listening) {
-      setListening(false);
-      return;
-    }
-    const rec = new (SpeechRec as new () => {
-      lang: string;
-      interimResults: boolean;
-      onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-      onend: () => void;
-      onerror: () => void;
-      start: () => void;
-    })();
-    rec.lang = "en-IN";
-    rec.interimResults = false;
-    rec.onresult = (e) => {
-      const transcript = e.results?.[0]?.[0]?.transcript;
-      if (transcript) setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
-    };
-    rec.onend = () => setListening(false);
-    rec.onerror = () => setListening(false);
-    setListening(true);
-    rec.start();
+    if (voice.status === "processing" || sending) return;
+    void voice.start();
   };
+
+  const micTooltip =
+    voice.status === "listening"
+      ? "Stop recording & send"
+      : voice.status === "requesting_permission"
+        ? "Requesting microphone access..."
+        : voice.status === "processing"
+          ? "Processing your request..."
+          : "Start voice ordering";
 
   const filteredConversations = conversations.filter((c) =>
     !historyQuery.trim() ? true : c.title.toLowerCase().includes(historyQuery.trim().toLowerCase())
@@ -678,37 +697,216 @@ export const GenieDashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Message Composer */}
-        <div className="border-t border-border bg-sand-light px-4 sm:px-6 py-3.5">
+        {/* Message Composer + Voice Ordering Status Bar */}
+        <div className="border-t border-border bg-sand-light px-4 sm:px-6 py-3 space-y-2.5">
+          <AnimatePresence>
+            {voice.status !== "idle" && (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                transition={{ duration: 0.16 }}
+                role="status"
+                aria-live="polite"
+                className={`mx-auto max-w-2xl rounded-xl border px-3.5 py-2.5 text-xs shadow-surface flex flex-wrap items-center justify-between gap-2.5 ${
+                  voice.status === "error"
+                    ? "border-[#8E2A1E]/40 bg-[#F4DFD8] text-[#7D241C]"
+                    : voice.status === "listening"
+                      ? "border-terracotta/50 bg-cocoa text-cream"
+                      : "border-caramel/40 bg-cream text-espresso"
+                }`}
+              >
+                <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                  {voice.status === "requesting_permission" && (
+                    <Loader2 className="h-4 w-4 animate-spin text-caramel shrink-0 mt-0.5" />
+                  )}
+                  {voice.status === "listening" && (
+                    <span className="relative flex h-3 w-3 shrink-0 mt-1">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-gold opacity-80" />
+                      <span className="relative inline-flex rounded-full h-3 w-3 bg-terracotta border border-gold" />
+                    </span>
+                  )}
+                  {voice.status === "processing" && (
+                    <Loader2 className="h-4 w-4 animate-spin text-terracotta shrink-0 mt-0.5" />
+                  )}
+                  {voice.status === "error" && (
+                    <AlertCircle className="h-4 w-4 text-[#8E2A1E] shrink-0 mt-0.5" />
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    {voice.status === "requesting_permission" && (
+                      <p className="font-semibold text-cocoa">Requesting microphone access...</p>
+                    )}
+                    {voice.status === "listening" && (
+                      <>
+                        <p className="font-bold text-gold leading-tight">
+                          Listening... <span className="font-normal text-sand/85">({voice.language})</span>
+                        </p>
+                        <p className="mt-0.5 text-sm leading-snug break-words">
+                          {voice.finalTranscript && (
+                            <span className="font-semibold text-cream">{voice.finalTranscript}</span>
+                          )}
+                          {voice.finalTranscript && voice.interimTranscript && " "}
+                          {voice.interimTranscript && (
+                            <span className="italic text-sand/85">{voice.interimTranscript}</span>
+                          )}
+                          {!voice.finalTranscript && !voice.interimTranscript && (
+                            <span className="text-sand/75">
+                              Say e.g. &ldquo;Find spicy biryani under 300 rupees&rdquo;
+                            </span>
+                          )}
+                        </p>
+                      </>
+                    )}
+                    {voice.status === "processing" && (
+                      <p className="font-semibold text-cocoa">
+                        Processing your request...
+                        {voice.finalTranscript && (
+                          <span className="ml-1.5 font-normal text-espresso-600">
+                            &ldquo;{voice.finalTranscript}&rdquo;
+                          </span>
+                        )}
+                      </p>
+                    )}
+                    {voice.status === "error" && (
+                      <p className="font-semibold">{voice.error}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {voice.status === "listening" && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={voice.stop}
+                        className="inline-flex items-center gap-1 rounded-lg bg-terracotta px-2.5 py-1.5 text-[11px] font-bold text-cream hover:bg-terracotta-600 transition"
+                      >
+                        <Square className="h-3 w-3 fill-current" />
+                        Stop &amp; send
+                      </button>
+                      <button
+                        type="button"
+                        onClick={voice.cancel}
+                        aria-label="Cancel voice recording"
+                        className="inline-flex items-center justify-center rounded-lg bg-espresso/60 p-1.5 text-sand hover:bg-espresso hover:text-cream transition"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </>
+                  )}
+                  {voice.status === "requesting_permission" && (
+                    <button
+                      type="button"
+                      onClick={voice.cancel}
+                      className="rounded-lg border border-caramel/35 bg-sand-light px-2.5 py-1 text-[11px] font-semibold text-cocoa hover:bg-sand transition"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                  {voice.status === "error" && (
+                    <>
+                      {voice.errorCode !== "unsupported" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            voice.clearError();
+                            void voice.start();
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#8E2A1E] px-2.5 py-1 text-[11px] font-bold text-cream hover:bg-[#7D241C] transition"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          Retry
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={voice.clearError}
+                        aria-label="Dismiss voice error"
+                        className="rounded-lg p-1 text-[#7D241C] hover:bg-[#8E2A1E]/15 transition"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <form
             onSubmit={(e) => {
               e.preventDefault();
               void sendMessage();
             }}
-            className="mx-auto flex max-w-2xl items-center gap-2 rounded-xl border border-caramel/40 bg-cream px-2 py-1.5 shadow-surface focus-within:border-cocoa focus-within:ring-2 focus-within:ring-gold/40 transition"
+            className={`mx-auto flex max-w-2xl items-center gap-2 rounded-xl border px-2 py-1.5 shadow-surface transition ${
+              voice.status === "listening"
+                ? "border-terracotta bg-cream ring-2 ring-terracotta/30"
+                : "border-caramel/40 bg-cream focus-within:border-cocoa focus-within:ring-2 focus-within:ring-gold/40"
+            }`}
           >
             <button
               type="button"
-              onClick={toggleVoice}
-              aria-label={listening ? "Stop voice input" : "Start voice input"}
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition ${
-                listening
-                  ? "bg-[#8E2A1E] text-cream animate-pulse"
-                  : "text-caramel hover:bg-sand hover:text-cocoa"
+              onClick={handleMicClick}
+              disabled={voice.status === "processing" || sending}
+              title={micTooltip}
+              aria-label={micTooltip}
+              aria-pressed={voice.status === "listening"}
+              data-voice-status={voice.status}
+              className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition disabled:opacity-50 ${
+                voice.status === "listening"
+                  ? "bg-terracotta text-cream shadow-sm ring-2 ring-gold/60"
+                  : voice.status === "requesting_permission"
+                    ? "bg-caramel text-cream"
+                    : voice.status === "error"
+                      ? "bg-[#8E2A1E]/15 text-[#7D241C] hover:bg-[#8E2A1E]/25"
+                      : "text-caramel hover:bg-sand hover:text-cocoa"
               }`}
             >
-              {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              {voice.status === "listening" && (
+                <span className="animate-ping absolute inset-0 rounded-lg bg-terracotta opacity-40 pointer-events-none" />
+              )}
+              {voice.status === "requesting_permission" || voice.status === "processing" ? (
+                <Loader2 className="h-4 w-4 animate-spin relative z-10" />
+              ) : voice.status === "listening" ? (
+                <Square className="h-3.5 w-3.5 fill-current relative z-10" />
+              ) : (
+                <Mic className="h-4 w-4 relative z-10" />
+              )}
             </button>
+
             <input
               type="text"
               value={input}
+              disabled={voice.status === "listening"}
               onChange={(e) => setInput(e.target.value)}
-              placeholder='Ask Genie: "Spicy veg under ₹300", "make it two", "track my order"...'
-              className="flex-1 bg-transparent px-1 text-sm text-espresso placeholder:text-espresso-500/75 focus:outline-none"
+              placeholder={
+                voice.status === "listening"
+                  ? "Listening to your voice order..."
+                  : 'Ask Genie: "Spicy veg under ₹300", "make it two", "track my order"...'
+              }
+              className="flex-1 min-w-0 bg-transparent px-1 text-sm text-espresso placeholder:text-espresso-500/75 focus:outline-none disabled:opacity-70"
             />
+
+            <button
+              type="button"
+              onClick={() => {
+                const idx = VOICE_LANGUAGES.findIndex((l) => l.code === voice.language);
+                const next = VOICE_LANGUAGES[(idx + 1) % VOICE_LANGUAGES.length];
+                voice.setLanguage(next.code as VoiceLanguage);
+                showToast(`Voice language: ${next.label}`);
+              }}
+              disabled={voice.status === "listening" || voice.status === "requesting_permission"}
+              title={`Voice language: ${VOICE_LANGUAGES.find((l) => l.code === voice.language)?.label ?? voice.language} (click to switch)`}
+              aria-label="Switch voice recognition language"
+              className="hidden sm:inline-flex h-8 shrink-0 items-center rounded-lg border border-caramel/30 bg-sand-light px-2 text-[10px] font-bold text-cocoa hover:bg-sand disabled:opacity-50 transition"
+            >
+              {VOICE_LANGUAGES.find((l) => l.code === voice.language)?.short ?? "EN-IN"}
+            </button>
+
             <button
               type="submit"
-              disabled={sending || !input.trim()}
+              disabled={sending || voice.status === "listening" || !input.trim()}
               aria-label="Send message"
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-terracotta text-cream hover:bg-terracotta-600 disabled:opacity-40 transition shadow-sm"
             >
