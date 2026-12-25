@@ -1,14 +1,16 @@
 /**
- * Framework-agnostic Web Speech API controller for Twiggy Genie voice ordering.
+ * Fast, reliable Web Speech API controller for Twiggy Genie voice ordering.
  *
- * Guarantees:
- * - Strict singleton recognition instance per active session (no parallel sessions).
- * - Monotonic sessionId rejects stale events from previous/cancelled sessions.
- * - Proper `event.resultIndex` + `isFinal` handling (interim and final kept separate).
- * - Deduplication of re-emitted final segment indices and exact consecutive repeats.
- * - Single controlled, exactly-once transcript submission triggered only on clean session end.
- * - Explicit microphone permission check with immediate track release (prevents "mic in use").
- * - Graceful error recovery so UI never stays stuck in `listening`.
+ * Performance & Reliability Design:
+ * - Calls `rec.start()` synchronously inside the user's click gesture (NO slow
+ *   dummy `getUserMedia` open→close→reopen cycle that adds 1–2s lag and drops first words!).
+ * - Strict singleton recognition instance per session with monotonic `sessionId`.
+ * - Rebuilds `interimTranscript` cleanly across all non-final results and deduplicates
+ *   final segments strictly by result index + consecutive exact repeats.
+ * - Optional `stop()` flush watchdog (400ms) guarantees stopping feels instant even
+ *   when Chrome delays firing `onend`.
+ * - Supports both `autoSubmit: false` (default in Genie: fill input box, user presses Enter)
+ *   and `autoSubmit: true` (transitions to `processing`).
  */
 
 export type VoiceStatus =
@@ -31,7 +33,6 @@ export interface VoiceSnapshot {
   isSupported: boolean;
   finalTranscript: string;
   interimTranscript: string;
-  /** Combined display transcript (`finalTranscript` + live `interimTranscript`). */
   transcript: string;
   error: string | null;
   errorCode: string | null;
@@ -80,19 +81,17 @@ export type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 export interface VoiceControllerOptions {
   language?: VoiceLanguage;
   continuous?: boolean;
-  /**
-   * When true (default), transitions to `processing` after finalizing so caller can auto-submit.
-   * When false (dictation mode), returns cleanly to `idle` and hands the complete transcript
-   * to `onFinalTranscript` for manual review/editing before pressing Enter/Send.
-   */
   autoSubmit?: boolean;
   /** Custom factory for testing or polyfills. */
   createRecognition?: () => SpeechRecognitionLike | null;
-  /** Custom permission requester for testing. */
+  /**
+   * Optional explicit permission hook (used only by tests or custom apps).
+   * Omitted by default so `rec.start()` fires synchronously in the click gesture with zero lag!
+   */
   requestPermission?: () => Promise<void>;
   /** Called on every state change. */
   onStateChange?: (snapshot: VoiceSnapshot) => void;
-  /** Called EXACTLY ONCE per voice session when a non-empty finalized transcript is ready. */
+  /** Called EXACTLY ONCE per voice session when finalized transcript is ready. */
   onFinalTranscript?: (transcript: string, sessionId: number) => void;
 }
 
@@ -109,18 +108,6 @@ function defaultCreateRecognition(): SpeechRecognitionLike | null {
   const Ctor = defaultGetRecognitionCtor();
   if (!Ctor) return null;
   return new Ctor();
-}
-
-async function defaultRequestPermission(): Promise<void> {
-  if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-    // Gracefully defer to SpeechRecognition's native permission prompt.
-    return;
-  }
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  // Release probe tracks immediately so Web Speech API can claim the mic cleanly.
-  for (const track of stream.getTracks()) {
-    track.stop();
-  }
 }
 
 export function normalizeTranscriptText(text: string): string {
@@ -179,16 +166,13 @@ function detachHandlers(rec: SpeechRecognitionLike): void {
   if ("onspeechend" in rec) rec.onspeechend = null;
 }
 
-/**
- * Checks whether the current browser exposes the Web Speech Recognition API.
- */
 export function isSpeechRecognitionSupported(): boolean {
   return defaultGetRecognitionCtor() !== null;
 }
 
 export class VoiceSessionController {
   private readonly createRecognitionFn: () => SpeechRecognitionLike | null;
-  private readonly requestPermissionFn: () => Promise<void>;
+  private readonly requestPermissionFn?: () => Promise<void>;
   private onStateChange?: (snapshot: VoiceSnapshot) => void;
   private onFinalTranscript?: (transcript: string, sessionId: number) => void;
 
@@ -202,6 +186,7 @@ export class VoiceSessionController {
   private errorCode: string | null = null;
 
   private recognition: SpeechRecognitionLike | null = null;
+  private stopWatchdog: ReturnType<typeof setTimeout> | null = null;
   private activeSessionId = 0;
   private destroyed = false;
 
@@ -220,7 +205,7 @@ export class VoiceSessionController {
     this.continuous = options.continuous ?? true;
     this.autoSubmit = options.autoSubmit ?? true;
     this.createRecognitionFn = options.createRecognition ?? defaultCreateRecognition;
-    this.requestPermissionFn = options.requestPermission ?? defaultRequestPermission;
+    this.requestPermissionFn = options.requestPermission;
     this.onStateChange = options.onStateChange;
     this.onFinalTranscript = options.onFinalTranscript;
     this.supported = options.createRecognition ? true : isSpeechRecognitionSupported();
@@ -256,14 +241,9 @@ export class VoiceSessionController {
     };
   }
 
-  /**
-   * Starts a brand-new voice recognition session.
-   * Guarded against overlapping sessions and rapid double-clicks.
-   */
-  public async start(): Promise<void> {
+  public start(): Promise<void> | void {
     if (this.destroyed) return;
 
-    // Prevent opening multiple simultaneous sessions on rapid clicks.
     if (
       this.status === "requesting_permission" ||
       this.status === "listening" ||
@@ -280,7 +260,6 @@ export class VoiceSessionController {
       return;
     }
 
-    // Reserve a unique session ID before any async work.
     const sessionId = ++this.activeSessionId;
     this.resetBuffers();
     this.error = null;
@@ -288,23 +267,29 @@ export class VoiceSessionController {
     this.status = "requesting_permission";
     this.emit();
 
-    // Step 1: Request microphone permission explicitly.
-    try {
-      await this.requestPermissionFn();
-    } catch (err) {
-      if (this.destroyed || this.activeSessionId !== sessionId || this.cancelled) return;
-      const mapped = mapPermissionError(err);
-      this.status = "error";
-      this.errorCode = mapped.code;
-      this.error = mapped.message;
-      this.emit();
+    // FAST PATH (default): start SpeechRecognition synchronously inside the click gesture!
+    // Avoids the slow getUserMedia open->close->reopen hardware delay that drops first words.
+    if (!this.requestPermissionFn) {
+      this.beginRecognition(sessionId);
       return;
     }
 
-    // User cancelled or another session started while waiting for permission.
-    if (this.destroyed || this.activeSessionId !== sessionId || this.cancelled) return;
+    return this.requestPermissionFn()
+      .then(() => {
+        if (this.destroyed || this.activeSessionId !== sessionId || this.cancelled) return;
+        this.beginRecognition(sessionId);
+      })
+      .catch((err) => {
+        if (this.destroyed || this.activeSessionId !== sessionId || this.cancelled) return;
+        const mapped = mapPermissionError(err);
+        this.status = "error";
+        this.errorCode = mapped.code;
+        this.error = mapped.message;
+        this.emit();
+      });
+  }
 
-    // Step 2: Construct exactly one SpeechRecognition instance for this session.
+  private beginRecognition(sessionId: number): void {
     const rec = this.createRecognitionFn();
     if (!rec) {
       this.status = "error";
@@ -334,38 +319,35 @@ export class VoiceSessionController {
       }
 
       const startIdx = Number.isInteger(event.resultIndex) && event.resultIndex >= 0 ? event.resultIndex : 0;
-      const nextInterimParts: string[] = [];
 
-      // First process only newly updated entries from `resultIndex` onwards.
+      // Capture newly finalized segments starting from `resultIndex` (strict per-index dedupe).
       for (let i = startIdx; i < event.results.length; i++) {
         const result = event.results[i];
-        const raw = result?.[0]?.transcript ?? "";
-        const text = normalizeTranscriptText(raw);
+        const text = normalizeTranscriptText(result?.[0]?.transcript ?? "");
         if (!text) continue;
-
-        if (result.isFinal) {
-          // Strict per-index deduplication prevents buggy browsers from re-emitting the same final segment.
-          if (!this.processedFinalIndices.has(i)) {
-            this.processedFinalIndices.add(i);
-            this.finalSegments.set(i, text);
-          }
-        } else {
-          nextInterimParts.push(text);
+        if (result.isFinal && !this.processedFinalIndices.has(i)) {
+          this.processedFinalIndices.add(i);
+          this.finalSegments.set(i, text);
         }
       }
 
-      // Rebuild finalized transcript deterministically in index order,
-      // guarding against exact consecutive duplicate clauses emitted by some mobile Web Speech engines.
+      // Always rebuild live interim text across ALL non-final slots so Chrome never leaves stale text.
+      const nextInterimParts: string[] = [];
+      for (let i = 0; i < event.results.length; i++) {
+        const result = event.results[i];
+        if (!result || result.isFinal) continue;
+        const text = normalizeTranscriptText(result[0]?.transcript ?? "");
+        if (text) nextInterimParts.push(text);
+      }
+
+      // Merge finalized segments in index order, guarding against exact consecutive duplicates.
       const orderedKeys = Array.from(this.finalSegments.keys()).sort((a, b) => a - b);
       const mergedFinals: string[] = [];
       for (const k of orderedKeys) {
         const seg = this.finalSegments.get(k);
         if (!seg) continue;
         const prev = mergedFinals[mergedFinals.length - 1];
-        if (prev && prev.toLowerCase() === seg.toLowerCase()) {
-          // Skip exact repeated clause within the same single utterance.
-          continue;
-        }
+        if (prev && prev.toLowerCase() === seg.toLowerCase()) continue;
         mergedFinals.push(seg);
       }
 
@@ -376,14 +358,21 @@ export class VoiceSessionController {
 
     rec.onerror = (event: SpeechErrorEventLike) => {
       if (this.destroyed || this.activeSessionId !== sessionId) return;
+      this.clearStopWatchdog();
       const code = event?.error || "unknown";
 
-      // User-triggered abort is not an error state.
       if (code === "aborted" && this.cancelled) {
         this.teardownRecognition();
         this.resetBuffers();
         this.status = "idle";
         this.emit();
+        return;
+      }
+
+      // If user clicked Stop and browser emitted `no-speech` right as it stopped, finalize cleanly.
+      if (code === "no-speech" && this.stopRequested) {
+        this.teardownRecognition();
+        this.finalizeSessionOnce(sessionId);
         return;
       }
 
@@ -398,10 +387,10 @@ export class VoiceSessionController {
 
     rec.onend = () => {
       if (this.destroyed || this.activeSessionId !== sessionId) return;
+      this.clearStopWatchdog();
       this.teardownRecognition();
 
       if (this.cancelled || this.fatalError) {
-        // Never submit on cancel or fatal error.
         if (this.cancelled && !this.fatalError) {
           this.resetBuffers();
           this.status = "idle";
@@ -410,11 +399,9 @@ export class VoiceSessionController {
         return;
       }
 
-      // Single controlled submission point for this entire session.
       this.finalizeSessionOnce(sessionId);
     };
 
-    // Step 3: Start recognition. Stay in `requesting_permission` until `onstart` fires.
     try {
       rec.start();
     } catch (err) {
@@ -423,7 +410,6 @@ export class VoiceSessionController {
       this.teardownRecognition();
       const message = err instanceof Error ? err.message : "";
       if (/already started/i.test(message)) {
-        // Defensive recovery — should never happen due to singleton guard.
         this.status = "listening";
       } else {
         this.status = "error";
@@ -434,41 +420,44 @@ export class VoiceSessionController {
     }
   }
 
-  /**
-   * Stops listening gracefully and lets `onend` finalize/submit the captured transcript ONCE.
-   * If the recognition instance is somehow already missing, finalizes immediately once.
-   */
   public stop(): void {
     if (this.destroyed || this.stopRequested || this.cancelled || this.submitted) return;
 
     if (this.status === "requesting_permission") {
-      // Permission prompt hasn't finished yet — cancel cleanly.
       this.cancel();
       return;
     }
 
     if (this.status !== "listening") return;
 
+    const sessionId = this.activeSessionId;
     this.stopRequested = true;
     const rec = this.recognition;
+
     if (rec) {
       try {
         rec.stop();
       } catch {
-        // If browser throws on stop(), detach and finalize once safely.
         this.teardownRecognition();
-        this.finalizeSessionOnce(this.activeSessionId);
+        this.finalizeSessionOnce(sessionId);
+        return;
       }
+
+      // Snappy UX watchdog: if Chrome delays `onend` after `rec.stop()`, finalize within 400ms.
+      this.clearStopWatchdog();
+      this.stopWatchdog = setTimeout(() => {
+        if (this.destroyed || this.activeSessionId !== sessionId || this.submitted || this.cancelled) return;
+        this.teardownRecognition();
+        this.finalizeSessionOnce(sessionId);
+      }, 400);
     } else {
-      this.finalizeSessionOnce(this.activeSessionId);
+      this.finalizeSessionOnce(sessionId);
     }
   }
 
-  /**
-   * Immediately aborts listening and discards the transcript without submitting.
-   */
   public cancel(): void {
     if (this.destroyed) return;
+    this.clearStopWatchdog();
     this.cancelled = true;
     const rec = this.recognition;
     this.teardownRecognition();
@@ -476,7 +465,7 @@ export class VoiceSessionController {
       try {
         rec.abort();
       } catch {
-        // ignore abort errors
+        // ignore
       }
     }
     this.resetBuffers();
@@ -486,9 +475,6 @@ export class VoiceSessionController {
     this.emit();
   }
 
-  /**
-   * Called by the host UI once async AI processing of the finalized transcript finishes.
-   */
   public markIdle(): void {
     if (this.destroyed) return;
     if (this.status === "processing") {
@@ -512,6 +498,7 @@ export class VoiceSessionController {
   public destroy(): void {
     this.destroyed = true;
     this.cancelled = true;
+    this.clearStopWatchdog();
     const rec = this.recognition;
     this.teardownRecognition();
     if (rec) {
@@ -530,8 +517,6 @@ export class VoiceSessionController {
       return;
     }
 
-    // Build final text. If recognition ended while the user's last phrase was still interim,
-    // promote that interim text ONLY if it is not already present at the end of finalTranscript.
     let finalText = this.finalTranscript;
     const trailingInterim = this.interimTranscript;
 
@@ -547,14 +532,12 @@ export class VoiceSessionController {
     this.interimTranscript = "";
 
     if (!finalText) {
-      // Recognition ended cleanly with no words spoken.
       this.resetBuffers();
       this.status = "idle";
       this.emit();
       return;
     }
 
-    // Lock submission for this session before invoking callback to prevent re-entrancy duplicates.
     this.submitted = true;
     if (this.autoSubmit) {
       this.finalTranscript = finalText;
@@ -562,8 +545,6 @@ export class VoiceSessionController {
       this.emit();
       this.onFinalTranscript?.(finalText, sessionId);
     } else {
-      // Manual-send dictation mode: hand finalized text once and return cleanly to idle
-      // so the user can review/edit inside the input box and press Enter/Send explicitly.
       this.resetBuffers();
       this.submitted = true;
       this.status = "idle";
@@ -572,7 +553,15 @@ export class VoiceSessionController {
     }
   }
 
+  private clearStopWatchdog(): void {
+    if (this.stopWatchdog !== null) {
+      clearTimeout(this.stopWatchdog);
+      this.stopWatchdog = null;
+    }
+  }
+
   private resetBuffers(): void {
+    this.clearStopWatchdog();
     this.finalSegments.clear();
     this.processedFinalIndices.clear();
     this.finalTranscript = "";

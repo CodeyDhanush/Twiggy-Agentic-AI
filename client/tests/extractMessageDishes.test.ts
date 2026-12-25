@@ -146,4 +146,79 @@ describe("extractMessageDishes — exact MCP item matching (no extra dishes)", (
     expect(dishes[0].id).toBe("D0002");
     expect(dishes[0].showAddButton).toBe(false);
   });
+
+  it("shows ALL 3 items when an order/cart contains 3 dishes (never forces 1)", () => {
+    const threeItemCart: ToolTrace = {
+      tool: "view_cart",
+      args: {},
+      result: {
+        restaurant: { id: "R001", name: "Spice Garden", cuisine: "Biryani", rating: 4.7 },
+        estimated_eta_minutes: 28,
+        items: [
+          { dish_id: "D0001", name: "Veg Hyderabadi Biryani", quantity: 1, unit_price: 240, line_total: 240 },
+          { dish_id: "D0002", name: "Paneer Dum Biryani", quantity: 2, unit_price: 280, line_total: 560 },
+          { dish_id: "D0003", name: "Mirchi Ka Salan", quantity: 1, unit_price: 120, line_total: 120 },
+        ],
+      },
+    };
+    const dishes = extractMessageDishes([threeItemCart], "Here are the 3 items in your cart.");
+    expect(dishes).toHaveLength(3);
+    expect(dishes.map((d) => d.id)).toEqual(["D0001", "D0002", "D0003"]);
+  });
+
+  it("shows ALL 3 matching dishes across 3 restaurants even if they share the same dish name", () => {
+    const sameNameSearch: ToolTrace = {
+      tool: "search_restaurants",
+      args: { query: "biryani" },
+      result: {
+        restaurants: [
+          {
+            id: "R010",
+            name: "Nizam Kitchen",
+            cuisine: "Biryani",
+            rating: 4.8,
+            estimated_eta_minutes: 22,
+            sample_dishes: [{ id: "D0100", name: "Veg Biryani", price: 220 }],
+          },
+          {
+            id: "R011",
+            name: "Bawarchi House",
+            cuisine: "Biryani",
+            rating: 4.6,
+            estimated_eta_minutes: 26,
+            sample_dishes: [{ id: "D0110", name: "Veg Biryani", price: 240 }],
+          },
+          {
+            id: "R012",
+            name: "Deccan Spice",
+            cuisine: "Biryani",
+            rating: 4.5,
+            estimated_eta_minutes: 30,
+            sample_dishes: [{ id: "D0120", name: "Veg Biryani", price: 200 }],
+          },
+          {
+            id: "R013",
+            name: "Unmentioned Place",
+            cuisine: "Biryani",
+            rating: 4.2,
+            estimated_eta_minutes: 35,
+            sample_dishes: [{ id: "D0130", name: "Veg Biryani", price: 190 }],
+          },
+        ],
+      },
+    };
+
+    const reply =
+      "Here are 3 options:\n1. **Nizam Kitchen** — Veg Biryani (₹220)\n2. **Bawarchi House** — Veg Biryani (₹240)\n3. **Deccan Spice** — Veg Biryani (₹200)";
+    const dishes = extractMessageDishes([sameNameSearch], reply);
+    expect(dishes).toHaveLength(3);
+    expect(dishes.map((d) => d.id)).toEqual(["D0100", "D0110", "D0120"]);
+  });
+
+  it("shows top dish for each of 3 mentioned restaurants even when Genie omits exact dish names", () => {
+    const reply = "Check out **Spice Garden**, **Royal Handi**, and **Green Bowl**!";
+    const dishes = extractMessageDishes([searchTrace], reply);
+    expect(dishes).toHaveLength(3);
+    expect(dishes.map((d) => d.restaurantId)).toEqual(["R001", "R002", "R003"]);
+  });
 });

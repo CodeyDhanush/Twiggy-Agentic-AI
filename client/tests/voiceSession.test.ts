@@ -329,4 +329,40 @@ describe("VoiceSessionController — 10 Required Voice Ordering Scenarios", () =
     rec.emitEnd();
     expect(results).toHaveLength(1);
   });
+
+  it("TEST 12 (Fast path): starts SpeechRecognition synchronously without getUserMedia lag and flushes on Stop watchdog", async () => {
+    vi.useFakeTimers();
+    try {
+      const instances: FakeRecognition[] = [];
+      const results: string[] = [];
+
+      const controller = new VoiceSessionController({
+        language: "en-IN",
+        continuous: true,
+        autoSubmit: false,
+        createRecognition: () => {
+          const inst = new FakeRecognition();
+          instances.push(inst);
+          return inst;
+        },
+        onFinalTranscript: (text) => results.push(text),
+      });
+
+      // Synchronous — no awaited promise needed before rec.start()!
+      void controller.start();
+      expect(instances).toHaveLength(1);
+      expect(instances[0].startCalls).toBe(1);
+
+      instances[0].emitStart();
+      instances[0].emitResults(0, [{ text: "Find two dosa", isFinal: false }]);
+      controller.stop();
+
+      // Simulate Chrome delaying onend past 400ms
+      vi.advanceTimersByTime(450);
+      expect(results).toEqual(["Find two dosa"]);
+      expect(controller.getSnapshot().status).toBe("idle");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

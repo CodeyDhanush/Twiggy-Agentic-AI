@@ -15,9 +15,9 @@ export interface InlineDishRec {
   cuisine: string;
   rating?: number;
   eta?: number;
-  /** True when the card comes from an order/cart tool (add_to_cart, view_cart, preview_order, place_order, track_order, cancel_order). */
+  /** True when the card comes from an order/cart tool. */
   fromAction?: boolean;
-  /** Whether to show the quick "+ Add" button (hidden on placed/tracked/cancelled orders and order previews). */
+  /** Whether to show the quick "+ Add" button (hidden on placed/tracked/cancelled/cart items). */
   showAddButton: boolean;
 }
 
@@ -53,12 +53,33 @@ interface RawDishMeta {
   eta?: number;
 }
 
+interface RawRestaurantMeta {
+  id: string;
+  name: string;
+  cuisine: string;
+  rating?: number;
+  eta?: number;
+  dishes: RawDishMeta[];
+}
+
 function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function indexCatalogDishes(toolCalls: ToolTrace[]): Map<string, RawDishMeta> {
+function normalizeForMatch(str: string): string {
+  return str
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function indexCatalog(toolCalls: ToolTrace[]): {
+  byId: Map<string, RawDishMeta>;
+  restaurants: RawRestaurantMeta[];
+} {
   const byId = new Map<string, RawDishMeta>();
+  const restMap = new Map<string, RawRestaurantMeta>();
 
   for (const t of toolCalls) {
     if (t.isError || !t.result || typeof t.result !== "object") continue;
@@ -82,9 +103,20 @@ function indexCatalogDishes(toolCalls: ToolTrace[]): Map<string, RawDishMeta> {
         }>;
       };
       for (const r of data.restaurants ?? []) {
+        if (!restMap.has(r.id)) {
+          restMap.set(r.id, {
+            id: r.id,
+            name: r.name,
+            cuisine: r.cuisine,
+            rating: r.rating,
+            eta: r.estimated_eta_minutes,
+            dishes: [],
+          });
+        }
+        const bucket = restMap.get(r.id)!;
         for (const d of r.sample_dishes ?? []) {
           if (!d?.id || byId.has(d.id)) continue;
-          byId.set(d.id, {
+          const entry: RawDishMeta = {
             id: d.id,
             name: d.name,
             price: d.price,
@@ -96,7 +128,9 @@ function indexCatalogDishes(toolCalls: ToolTrace[]): Map<string, RawDishMeta> {
             cuisine: r.cuisine,
             rating: r.rating,
             eta: r.estimated_eta_minutes,
-          });
+          };
+          byId.set(d.id, entry);
+          bucket.dishes.push(entry);
         }
       }
     }
@@ -122,9 +156,20 @@ function indexCatalogDishes(toolCalls: ToolTrace[]): Map<string, RawDishMeta> {
       };
       const r = data.restaurant;
       if (!r) continue;
+      if (!restMap.has(r.id)) {
+        restMap.set(r.id, {
+          id: r.id,
+          name: r.name,
+          cuisine: r.cuisine,
+          rating: r.rating,
+          eta: r.estimated_eta_minutes,
+          dishes: [],
+        });
+      }
+      const bucket = restMap.get(r.id)!;
       for (const d of data.dishes ?? []) {
         if (!d?.id || byId.has(d.id)) continue;
-        byId.set(d.id, {
+        const entry: RawDishMeta = {
           id: d.id,
           name: d.name,
           price: d.price,
@@ -136,15 +181,18 @@ function indexCatalogDishes(toolCalls: ToolTrace[]): Map<string, RawDishMeta> {
           cuisine: r.cuisine,
           rating: r.rating,
           eta: d.estimated_eta_minutes ?? r.estimated_eta_minutes,
-        });
+        };
+        byId.set(d.id, entry);
+        bucket.dishes.push(entry);
       }
     }
   }
 
-  return byId;
+  return { byId, restaurants: Array.from(restMap.values()) };
 }
 
 interface RawOrderOrCartPayload {
+  order_id?: string;
   restaurant?: {
     id?: string;
     name?: string;
@@ -164,17 +212,59 @@ interface RawOrderOrCartPayload {
   estimated_eta_minutes?: number;
   eta_minutes?: number;
   latest_order?: RawOrderOrCartPayload;
+  orders?: RawOrderOrCartPayload[];
+}
+
+function mapActionItems(
+  payload: RawOrderOrCartPayload,
+  catalog: Map<string, RawDishMeta>,
+  showAddButton: boolean
+): InlineDishRec[] {
+  const items = payload.items ?? [];
+  const rest = payload.restaurant ?? null;
+  const out: InlineDishRec[] = [];
+
+  for (const item of items) {
+    if (!item?.dish_id) continue;
+    const meta = catalog.get(item.dish_id);
+    const unitPrice = item.unit_price ?? meta?.price ?? 0;
+    const quantity = item.quantity ?? 1;
+    out.push({
+      id: item.dish_id,
+      name: item.name || meta?.name || item.dish_id,
+      price: item.line_total ?? unitPrice * quantity,
+      unitPrice,
+      lineTotal: item.line_total ?? unitPrice * quantity,
+      quantity,
+      spice_level: item.spice_level ?? meta?.spice_level ?? 0,
+      veg_type: item.veg_type ?? meta?.veg_type ?? "veg",
+      jain_friendly: item.jain_friendly ?? meta?.jain_friendly ?? false,
+      restaurantId: rest?.id ?? meta?.restaurantId ?? "",
+      restaurantName: rest?.name ?? meta?.restaurantName ?? "",
+      cuisine: rest?.cuisine ?? meta?.cuisine ?? "",
+      rating: rest?.rating ?? meta?.rating,
+      eta: payload.estimated_eta_minutes ?? payload.eta_minutes ?? meta?.eta,
+      fromAction: true,
+      showAddButton,
+    });
+  }
+
+  return out;
 }
 
 /**
- * Extracts ONLY the exact dishes that belong to an assistant message:
- * - If any cart/order action tool ran in this turn (`add_to_cart`, `view_cart`,
- *   `preview_order`, `place_order`, `track_order`, `cancel_order`), returns ONLY
- *   the items inside the latest such tool result (never extra `search_restaurants` dishes).
- *   If that action errored or returned no items, returns `[]`.
- * - For discovery-only turns (`search_restaurants` / `get_menu`), returns ONLY the
- *   dishes explicitly cited in Genie's reply `content` (matching exact dish ID first,
- *   then case-insensitive word-boundary dish name). Never blindly dumps 4 random dishes.
+ * Extracts ALL exact dishes/items belonging to an assistant message:
+ * - For cart/order action tools (`place_order`, `preview_order`, `add_to_cart`, `view_cart`,
+ *   `track_order`, `cancel_order`): displays every exact item from the latest successful
+ *   action payload (1 item -> 1 card, 3 items -> 3 cards, 5 items -> 5 cards; zero extra
+ *   unrelated items from `search_restaurants`). For `track_order` listing multiple orders,
+ *   collects items from all returned orders (when Genie mentions them or `latest_order`).
+ * - For discovery-only turns (`search_restaurants` / `get_menu`): displays EVERY dish
+ *   actually referenced in Genie's reply `content` — matching:
+ *     1. exact dish ID citations (e.g. `D0001`),
+ *     2. exact dish names (including the same dish name across multiple mentioned restaurants!),
+ *     3. mentioned restaurant names (fallback when Genie names 3 restaurants without repeating dish names).
+ *   Never forces the count to 1 and never dumps unmentioned extra items.
  */
 export function extractMessageDishes(
   toolCalls?: ToolTrace[],
@@ -182,101 +272,139 @@ export function extractMessageDishes(
 ): InlineDishRec[] {
   if (!toolCalls || toolCalls.length === 0) return [];
 
-  const catalog = indexCatalogDishes(toolCalls);
+  const { byId: catalog, restaurants } = indexCatalog(toolCalls);
 
-  // 1. Check for any cart/order action tool (walk backwards for the latest state).
+  // 1. Cart/order action tool takes strict precedence.
   const hasActionTool = toolCalls.some((t) => ACTION_TOOLS.has(t.tool));
   if (hasActionTool) {
     for (let i = toolCalls.length - 1; i >= 0; i--) {
       const t = toolCalls[i];
       if (!ACTION_TOOLS.has(t.tool)) continue;
       if (t.isError || !t.result || typeof t.result !== "object") {
-        // Blocked/failed action — show zero extra dish cards.
         return [];
       }
 
       const raw = t.result as RawOrderOrCartPayload;
-      const payload = t.tool === "track_order" && !raw.items && raw.latest_order ? raw.latest_order : raw;
-      const items = payload.items ?? [];
-      if (items.length === 0) return [];
-
-      const rest = payload.restaurant ?? null;
       const showAddButton = !HIDE_ADD_TOOLS.has(t.tool);
-      const seen = new Set<string>();
-      const out: InlineDishRec[] = [];
 
-      for (const item of items) {
-        if (!item?.dish_id || seen.has(item.dish_id)) continue;
-        seen.add(item.dish_id);
-        const meta = catalog.get(item.dish_id);
-        const unitPrice = item.unit_price ?? meta?.price ?? 0;
-        const quantity = item.quantity ?? 1;
-        out.push({
-          id: item.dish_id,
-          name: item.name || meta?.name || item.dish_id,
-          price: item.line_total ?? unitPrice * quantity,
-          unitPrice,
-          lineTotal: item.line_total ?? unitPrice * quantity,
-          quantity,
-          spice_level: item.spice_level ?? meta?.spice_level ?? 0,
-          veg_type: item.veg_type ?? meta?.veg_type ?? "veg",
-          jain_friendly: item.jain_friendly ?? meta?.jain_friendly ?? false,
-          restaurantId: rest?.id ?? meta?.restaurantId ?? "",
-          restaurantName: rest?.name ?? meta?.restaurantName ?? "",
-          cuisine: rest?.cuisine ?? meta?.cuisine ?? "",
-          rating: rest?.rating ?? meta?.rating,
-          eta: payload.estimated_eta_minutes ?? payload.eta_minutes ?? meta?.eta,
-          fromAction: true,
-          showAddButton,
-        });
+      if (t.tool === "track_order") {
+        if (raw.items && raw.items.length > 0) {
+          return mapActionItems(raw, catalog, showAddButton);
+        }
+        if (raw.orders && raw.orders.length > 0) {
+          const text = (content ?? "").toLowerCase();
+          // If Genie referenced specific order IDs in text, show items from ALL those orders;
+          // otherwise show items from the latest order.
+          const citedOrders = raw.orders.filter(
+            (o) => o.order_id && text.includes(o.order_id.toLowerCase())
+          );
+          const targetOrders =
+            citedOrders.length > 0
+              ? citedOrders
+              : raw.latest_order
+                ? [raw.latest_order]
+                : [raw.orders[0]];
+          return targetOrders.flatMap((o) => mapActionItems(o, catalog, showAddButton));
+        }
+        if (raw.latest_order) {
+          return mapActionItems(raw.latest_order, catalog, showAddButton);
+        }
+        return [];
       }
 
-      return out;
+      return mapActionItems(raw, catalog, showAddButton);
     }
     return [];
   }
 
-  // 2. Discovery-only turn: show ONLY dishes explicitly mentioned in Genie's text reply.
+  // 2. Discovery-only turn: show EVERY dish actually returned AND referenced in Genie's reply.
   const text = (content ?? "").trim();
   if (!text || catalog.size === 0) return [];
 
   const lowerText = text.toLowerCase();
+  const normalizedText = normalizeForMatch(text);
   const matched: Array<{ pos: number; dish: RawDishMeta }> = [];
   const usedIds = new Set<string>();
-  const usedNameKeys = new Set<string>();
+  const matchedRestIds = new Set<string>();
 
-  // First pass: exact dish ID citations (e.g. D0001) — handles duplicate dish names reliably.
+  // Pass 1: exact dish ID citations (e.g. D0001) — preserves exact order & handles duplicate names.
   for (const dish of catalog.values()) {
     const idRegex = new RegExp(`\\b${escapeRegExp(dish.id)}\\b`, "i");
     const match = idRegex.exec(text);
     if (match) {
       usedIds.add(dish.id);
-      usedNameKeys.add(`${dish.name.trim().toLowerCase()}|${dish.restaurantId}`);
+      matchedRestIds.add(dish.restaurantId);
       matched.push({ pos: match.index, dish });
     }
   }
 
-  // Second pass: exact dish name match (only when no ID match already picked that dish+restaurant).
+  // Pass 2: dish name matches.
+  // Allow the SAME dish name at MULTIPLE restaurants whenever those restaurants are mentioned
+  // in Genie's response (fixes collapsing 3 "Veg Biryani" results down to 1!).
+  const singleNameSeen = new Set<string>();
   for (const dish of catalog.values()) {
     if (usedIds.has(dish.id)) continue;
     const cleanName = dish.name.trim();
     if (cleanName.length < 3) continue;
-    const nameKey = `${cleanName.toLowerCase()}|${dish.restaurantId}`;
-    if (usedNameKeys.has(nameKey)) continue;
 
-    // Prefer dishes whose restaurant is also mentioned if duplicate names exist across restaurants.
     const nameRegex = new RegExp(`\\b${escapeRegExp(cleanName)}\\b`, "i");
     const nameMatch = nameRegex.exec(text);
-    if (!nameMatch) continue;
+    const normDish = normalizeForMatch(cleanName);
+    const normMatched = !nameMatch && normDish.length >= 4 && normalizedText.includes(normDish);
+    if (!nameMatch && !normMatched) continue;
 
     const restMentioned =
-      dish.restaurantName && lowerText.includes(dish.restaurantName.trim().toLowerCase());
-    if (!restMentioned && usedNameKeys.has(cleanName.toLowerCase())) continue;
+      dish.restaurantName &&
+      (lowerText.includes(dish.restaurantName.trim().toLowerCase()) ||
+        normalizedText.includes(normalizeForMatch(dish.restaurantName)));
+
+    const nameKey = cleanName.toLowerCase();
+    // If the restaurant isn't named, don't emit 5 clones of the exact same dish name from unmentioned places.
+    if (!restMentioned && singleNameSeen.has(nameKey)) continue;
+
+    // If a restaurant IS mentioned, place the card at the restaurant mention index so order matches text.
+    const pos = restMentioned
+      ? Math.max(0, lowerText.indexOf(dish.restaurantName.trim().toLowerCase()))
+      : (nameMatch?.index ?? normalizedText.indexOf(normDish));
 
     usedIds.add(dish.id);
-    usedNameKeys.add(nameKey);
-    usedNameKeys.add(cleanName.toLowerCase());
-    matched.push({ pos: nameMatch.index, dish });
+    matchedRestIds.add(dish.restaurantId);
+    singleNameSeen.add(nameKey);
+    matched.push({ pos, dish });
+  }
+
+  // Pass 3: if Genie explicitly listed restaurants by name (e.g. 3 kitchens) without verbatim dish names,
+  // show the top sample dish for each mentioned restaurant so ALL 3 options appear!
+  if (matched.length === 0) {
+    for (const r of restaurants) {
+      if (r.dishes.length === 0) continue;
+      const restNameLower = r.name.trim().toLowerCase();
+      const idx = lowerText.indexOf(restNameLower);
+      const idIdx = text.indexOf(r.id);
+      if (idx >= 0 || idIdx >= 0) {
+        const top = r.dishes[0];
+        if (!usedIds.has(top.id)) {
+          usedIds.add(top.id);
+          matched.push({ pos: idx >= 0 ? idx : idIdx, dish: top });
+        }
+      }
+    }
+  } else {
+    // Even if Pass 2 matched 1-2 dishes, check if another mentioned restaurant had NO dish matched yet
+    // and include its top dish so 3 mentioned kitchens -> 3 cards (never dropping 2 of 3!).
+    for (const r of restaurants) {
+      if (matchedRestIds.has(r.id) || r.dishes.length === 0) continue;
+      const restNameLower = r.name.trim().toLowerCase();
+      const idx = lowerText.indexOf(restNameLower);
+      if (idx >= 0) {
+        const top = r.dishes[0];
+        if (!usedIds.has(top.id)) {
+          usedIds.add(top.id);
+          matchedRestIds.add(r.id);
+          matched.push({ pos: idx, dish: top });
+        }
+      }
+    }
   }
 
   matched.sort((a, b) => a.pos - b.pos);
