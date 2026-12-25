@@ -8,17 +8,23 @@ import {
 
 export interface UseVoiceOrderingOptions {
   language?: VoiceLanguage;
+  continuous?: boolean;
+  autoSubmit?: boolean;
   onFinalTranscript: (transcript: string, sessionId: number) => void;
 }
 
 export function useVoiceOrdering({
   language = "en-IN",
+  continuous = true,
+  autoSubmit = false,
   onFinalTranscript,
 }: UseVoiceOrderingOptions) {
   const onFinalRef = useRef(onFinalTranscript);
   onFinalRef.current = onFinalTranscript;
 
   const langRef = useRef<VoiceLanguage>(language);
+  const continuousRef = useRef<boolean>(continuous);
+  const autoSubmitRef = useRef<boolean>(autoSubmit);
   const controllerRef = useRef<VoiceSessionController | null>(null);
 
   const [snapshot, setSnapshot] = useState<VoiceSnapshot>(() => ({
@@ -38,6 +44,8 @@ export function useVoiceOrdering({
     // always gets a fresh, non-destroyed controller instance.
     const controller = new VoiceSessionController({
       language: langRef.current,
+      continuous: continuousRef.current,
+      autoSubmit: autoSubmitRef.current,
       onStateChange: (next) => setSnapshot(next),
       onFinalTranscript: (text, sessionId) => onFinalRef.current(text, sessionId),
     });

@@ -283,4 +283,50 @@ describe("VoiceSessionController — 10 Required Voice Ordering Scenarios", () =
       { text: "Find spicy biryani", sessionId: 2 },
     ]);
   });
+
+  it("TEST 11 (Dictation mode): autoSubmit=false enables continuous capture and returns to idle without auto-sending", async () => {
+    const instances: FakeRecognition[] = [];
+    const results: string[] = [];
+
+    const controller = new VoiceSessionController({
+      language: "en-IN",
+      continuous: true,
+      autoSubmit: false,
+      createRecognition: () => {
+        const inst = new FakeRecognition();
+        instances.push(inst);
+        return inst;
+      },
+      requestPermission: () => Promise.resolve(),
+      onFinalTranscript: (text) => results.push(text),
+    });
+
+    await controller.start();
+    const rec = instances[0];
+    expect(rec.continuous).toBe(true);
+    rec.emitStart();
+
+    // User speaks first sentence, pauses, then continues speaking
+    rec.emitResults(0, [{ text: "I want spicy biryani", isFinal: true }]);
+    rec.emitResults(1, [
+      { text: "I want spicy biryani", isFinal: true },
+      { text: "and one masala chai", isFinal: true },
+    ]);
+    // Still listening — nothing finalized/submitted yet
+    expect(results).toHaveLength(0);
+    expect(controller.getSnapshot().status).toBe("listening");
+    expect(controller.getSnapshot().transcript).toBe("I want spicy biryani and one masala chai");
+
+    // User clicks Stop manually
+    controller.stop();
+    rec.emitEnd();
+
+    // Hands complete transcript ONCE and returns straight to idle (ready for user to edit & press Enter)
+    expect(results).toEqual(["I want spicy biryani and one masala chai"]);
+    expect(controller.getSnapshot().status).toBe("idle");
+
+    // Duplicate trailing onend does NOT fire again
+    rec.emitEnd();
+    expect(results).toHaveLength(1);
+  });
 });

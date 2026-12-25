@@ -80,6 +80,12 @@ export type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 export interface VoiceControllerOptions {
   language?: VoiceLanguage;
   continuous?: boolean;
+  /**
+   * When true (default), transitions to `processing` after finalizing so caller can auto-submit.
+   * When false (dictation mode), returns cleanly to `idle` and hands the complete transcript
+   * to `onFinalTranscript` for manual review/editing before pressing Enter/Send.
+   */
+  autoSubmit?: boolean;
   /** Custom factory for testing or polyfills. */
   createRecognition?: () => SpeechRecognitionLike | null;
   /** Custom permission requester for testing. */
@@ -188,6 +194,7 @@ export class VoiceSessionController {
 
   private language: VoiceLanguage;
   private readonly continuous: boolean;
+  private readonly autoSubmit: boolean;
   private readonly supported: boolean;
 
   private status: VoiceStatus = "idle";
@@ -210,7 +217,8 @@ export class VoiceSessionController {
 
   constructor(options: VoiceControllerOptions = {}) {
     this.language = options.language ?? "en-IN";
-    this.continuous = options.continuous ?? false;
+    this.continuous = options.continuous ?? true;
+    this.autoSubmit = options.autoSubmit ?? true;
     this.createRecognitionFn = options.createRecognition ?? defaultCreateRecognition;
     this.requestPermissionFn = options.requestPermission ?? defaultRequestPermission;
     this.onStateChange = options.onStateChange;
@@ -548,11 +556,20 @@ export class VoiceSessionController {
 
     // Lock submission for this session before invoking callback to prevent re-entrancy duplicates.
     this.submitted = true;
-    this.finalTranscript = finalText;
-    this.status = "processing";
-    this.emit();
-
-    this.onFinalTranscript?.(finalText, sessionId);
+    if (this.autoSubmit) {
+      this.finalTranscript = finalText;
+      this.status = "processing";
+      this.emit();
+      this.onFinalTranscript?.(finalText, sessionId);
+    } else {
+      // Manual-send dictation mode: hand finalized text once and return cleanly to idle
+      // so the user can review/edit inside the input box and press Enter/Send explicitly.
+      this.resetBuffers();
+      this.submitted = true;
+      this.status = "idle";
+      this.emit();
+      this.onFinalTranscript?.(finalText, sessionId);
+    }
   }
 
   private resetBuffers(): void {

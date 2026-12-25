@@ -185,8 +185,10 @@ export const GenieDashboardPage: React.FC = () => {
   const [toast, setToast] = useState<{ msg: string; tone: "default" | "success" | "error" } | null>(null);
   const [agentMode, setAgentMode] = useState<string>("gemini");
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const sendingRef = useRef(false);
   const lastSubmittedVoiceSessionRef = useRef<number>(-1);
+  const voiceBaseInputRef = useRef<string>("");
   const voiceMarkIdleRef = useRef<() => void>(() => {});
 
   const showToast = (msg: string, tone: "default" | "success" | "error" = "default") => {
@@ -363,24 +365,27 @@ export const GenieDashboardPage: React.FC = () => {
 
   const handleVoiceFinalTranscript = useCallback(
     (transcript: string, sessionId: number) => {
-      // Session-level submission lock guarantees each voice session sends EXACTLY ONCE.
+      // Session-level guard guarantees each voice session appends its finalized text ONCE.
       if (lastSubmittedVoiceSessionRef.current === sessionId) return;
       lastSubmittedVoiceSessionRef.current = sessionId;
 
-      if (sendingRef.current) {
-        // If another request is already in flight, drop the text into the input safely instead of double-sending.
-        setInput(transcript);
-        voiceMarkIdleRef.current();
-        return;
-      }
+      const base = voiceBaseInputRef.current.trim();
+      voiceBaseInputRef.current = "";
+      const combined = [base, transcript].filter(Boolean).join(" ").trim();
 
-      void sendMessage(transcript);
+      // Dictation-first UX: NEVER auto-submit when voice stops!
+      // Place the complete transcript into the input box so the user can review/edit and press Enter.
+      setInput(combined);
+      showToast("Voice captured — press Enter or click Send");
+      requestAnimationFrame(() => inputRef.current?.focus());
     },
-    [sendMessage]
+    []
   );
 
   const voice = useVoiceOrdering({
     language: "en-IN",
+    continuous: true,
+    autoSubmit: false,
     onFinalTranscript: handleVoiceFinalTranscript,
   });
   voiceMarkIdleRef.current = voice.markIdle;
@@ -391,12 +396,19 @@ export const GenieDashboardPage: React.FC = () => {
       return;
     }
     if (voice.status === "processing" || sending) return;
+    // Preserve any text already in the box before starting dictation.
+    voiceBaseInputRef.current = input.trim();
     void voice.start();
   };
 
+  const liveComposerValue =
+    voice.status === "listening"
+      ? [voiceBaseInputRef.current, voice.transcript].filter(Boolean).join(" ")
+      : input;
+
   const micTooltip =
     voice.status === "listening"
-      ? "Stop recording & send"
+      ? "Stop recording"
       : voice.status === "requesting_permission"
         ? "Requesting microphone access..."
         : voice.status === "processing"
@@ -742,19 +754,8 @@ export const GenieDashboardPage: React.FC = () => {
                         <p className="font-bold text-gold leading-tight">
                           Listening... <span className="font-normal text-sand/85">({voice.language})</span>
                         </p>
-                        <p className="mt-0.5 text-sm leading-snug break-words">
-                          {voice.finalTranscript && (
-                            <span className="font-semibold text-cream">{voice.finalTranscript}</span>
-                          )}
-                          {voice.finalTranscript && voice.interimTranscript && " "}
-                          {voice.interimTranscript && (
-                            <span className="italic text-sand/85">{voice.interimTranscript}</span>
-                          )}
-                          {!voice.finalTranscript && !voice.interimTranscript && (
-                            <span className="text-sand/75">
-                              Say e.g. &ldquo;Find spicy biryani under 300 rupees&rdquo;
-                            </span>
-                          )}
+                        <p className="mt-0.5 text-[11px] text-sand/85 leading-snug">
+                          Speak freely — click <strong className="text-cream">Stop</strong> when done, then review &amp; press <strong className="text-cream">Enter</strong> to send.
                         </p>
                       </>
                     )}
@@ -783,11 +784,14 @@ export const GenieDashboardPage: React.FC = () => {
                         className="inline-flex items-center gap-1 rounded-lg bg-terracotta px-2.5 py-1.5 text-[11px] font-bold text-cream hover:bg-terracotta-600 transition"
                       >
                         <Square className="h-3 w-3 fill-current" />
-                        Stop &amp; send
+                        Stop
                       </button>
                       <button
                         type="button"
-                        onClick={voice.cancel}
+                        onClick={() => {
+                          voiceBaseInputRef.current = "";
+                          voice.cancel();
+                        }}
                         aria-label="Cancel voice recording"
                         className="inline-flex items-center justify-center rounded-lg bg-espresso/60 p-1.5 text-sand hover:bg-espresso hover:text-cream transition"
                       >
@@ -876,16 +880,17 @@ export const GenieDashboardPage: React.FC = () => {
             </button>
 
             <input
+              ref={inputRef}
               type="text"
-              value={input}
-              disabled={voice.status === "listening"}
+              value={liveComposerValue}
+              readOnly={voice.status === "listening"}
               onChange={(e) => setInput(e.target.value)}
               placeholder={
                 voice.status === "listening"
-                  ? "Listening to your voice order..."
+                  ? "Speak now — your words will appear here..."
                   : 'Ask Genie: "Spicy veg under ₹300", "make it two", "track my order"...'
               }
-              className="flex-1 min-w-0 bg-transparent px-1 text-sm text-espresso placeholder:text-espresso-500/75 focus:outline-none disabled:opacity-70"
+              className="flex-1 min-w-0 bg-transparent px-1 text-sm text-espresso placeholder:text-espresso-500/75 focus:outline-none"
             />
 
             <button
