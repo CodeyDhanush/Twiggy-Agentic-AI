@@ -20,6 +20,8 @@ import {
   Star,
   Trash2,
   UtensilsCrossed,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { CartPanel } from "../components/CartPanel";
@@ -31,6 +33,7 @@ import { useVoiceOrdering } from "../hooks/useVoiceOrdering";
 import { api, streamGenieChat } from "../lib/api";
 import { extractMessageDishes, type InlineDishRec } from "../lib/extractMessageDishes";
 import { assignUniqueDishPhotos, getDishPhoto } from "../lib/foodMedia";
+import { buildFollowUp, GenieSpeaker, type SpeakerState } from "../lib/genieSpeech";
 import { VOICE_LANGUAGES, type VoiceLanguage } from "../lib/voiceSession";
 import type { ChatMessage, ConversationSummary, ToolTrace } from "../types";
 
@@ -122,12 +125,55 @@ export const GenieDashboardPage: React.FC = () => {
   const [addingDishId, setAddingDishId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; tone: "default" | "success" | "error" } | null>(null);
   const [agentMode, setAgentMode] = useState<string>("gemini");
+  const [voiceReplyEnabled, setVoiceReplyEnabled] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem("twiggy_voice_reply");
+      return saved === null ? true : saved === "true";
+    } catch {
+      return true;
+    }
+  });
+  const speakerRef = useRef<GenieSpeaker | null>(null);
+  const [speakerState, setSpeakerState] = useState<SpeakerState>({
+    isSupported: false,
+    isSpeaking: false,
+    activeMessageId: null,
+  });
+  const voiceReplyRef = useRef(voiceReplyEnabled);
+  voiceReplyRef.current = voiceReplyEnabled;
+  const voiceLangRef = useRef<VoiceLanguage>("en-IN");
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const sendingRef = useRef(false);
   const lastSubmittedVoiceSessionRef = useRef<number>(-1);
   const voiceBaseInputRef = useRef<string>("");
   const voiceMarkIdleRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    const speaker = new GenieSpeaker();
+    speakerRef.current = speaker;
+    setSpeakerState(speaker.getState());
+    const unsub = speaker.subscribe(setSpeakerState);
+    return () => {
+      unsub();
+      speaker.stop();
+      speakerRef.current = null;
+    };
+  }, []);
+
+  const toggleVoiceReply = () => {
+    setVoiceReplyEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("twiggy_voice_reply", String(next));
+      } catch {
+        // ignore storage errors
+      }
+      if (!next) speakerRef.current?.stop();
+      showToast(next ? "Genie voice replies ON" : "Genie voice replies muted");
+      return next;
+    });
+  };
 
   const showToast = (msg: string, tone: "default" | "success" | "error" = "default") => {
     setToast({ msg, tone });
@@ -171,6 +217,7 @@ export const GenieDashboardPage: React.FC = () => {
   };
 
   const startNewChat = () => {
+    speakerRef.current?.stop();
     setActiveConvId(undefined);
     setMessages([]);
   };
@@ -225,12 +272,15 @@ export const GenieDashboardPage: React.FC = () => {
   const sendMessage = useCallback(async (textToSend?: string) => {
     const trimmed = (textToSend ?? input).trim();
     if (!trimmed || sendingRef.current) return;
+    speakerRef.current?.stop();
     sendingRef.current = true;
     setInput("");
     setSending(true);
 
     const userMsgId = `u-${Date.now()}`;
     const assistantMsgId = `a-${Date.now()}`;
+    let streamedText = "";
+    const streamedTools: ToolTrace[] = [];
     setMessages((prev) => [
       ...prev,
       { id: userMsgId, role: "USER", content: trimmed },
@@ -246,6 +296,7 @@ export const GenieDashboardPage: React.FC = () => {
             setAgentMode(meta.agentMode);
           },
           onDelta: (delta) => {
+            streamedText += delta;
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === assistantMsgId ? { ...m, content: m.content + delta } : m
@@ -262,6 +313,7 @@ export const GenieDashboardPage: React.FC = () => {
             );
           },
           onToolResult: (trace) => {
+            streamedTools.push({ ...trace, pending: false });
             setMessages((prev) =>
               prev.map((m) => {
                 if (m.id !== assistantMsgId) return m;
@@ -279,6 +331,17 @@ export const GenieDashboardPage: React.FC = () => {
             setActiveConvId(done.conversationId);
             setAgentMode(done.agentMode);
             void loadConversations();
+
+            // Speak Genie's reply + natural follow-up question aloud when Voice Reply is ON.
+            if (voiceReplyRef.current && streamedText.trim()) {
+              const dishes = extractMessageDishes(streamedTools, streamedText);
+              const followUp = buildFollowUp(streamedTools, streamedText, dishes);
+              const toSpeak = [streamedText, followUp.spokenQuestion].filter(Boolean).join(". ");
+              speakerRef.current?.speak(toSpeak, {
+                messageId: assistantMsgId,
+                lang: voiceLangRef.current,
+              });
+            }
           },
           onError: (msg) => {
             setMessages((prev) =>
@@ -327,6 +390,7 @@ export const GenieDashboardPage: React.FC = () => {
     onFinalTranscript: handleVoiceFinalTranscript,
   });
   voiceMarkIdleRef.current = voice.markIdle;
+  voiceLangRef.current = voice.language;
 
   const handleMicClick = () => {
     if (voice.status === "listening" || voice.status === "requesting_permission") {
@@ -334,6 +398,8 @@ export const GenieDashboardPage: React.FC = () => {
       return;
     }
     if (voice.status === "processing" || sending) return;
+    // Stop Genie speaking immediately so the mic never hears Genie's own voice!
+    speakerRef.current?.stop();
     // Preserve any text already in the box before starting dictation.
     voiceBaseInputRef.current = input.trim();
     void voice.start();
@@ -468,12 +534,52 @@ export const GenieDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          <Link
-            to="/discover"
-            className="rounded-lg bg-olive px-3 py-1.5 text-xs font-semibold text-cream hover:bg-olive-700 transition shadow-sm"
-          >
-            Explore kitchens
-          </Link>
+          <div className="flex items-center gap-2">
+            {speakerState.isSpeaking && (
+              <button
+                type="button"
+                onClick={() => speakerRef.current?.stop()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-terracotta px-2.5 py-1.5 text-[11px] font-bold text-cream shadow-sm hover:bg-terracotta-600 transition"
+                title="Stop Genie speaking"
+              >
+                <span className="flex items-end gap-0.5 h-3" aria-hidden="true">
+                  <span className="w-0.5 h-2 bg-gold animate-pulse" />
+                  <span className="w-0.5 h-3 bg-cream animate-pulse [animation-delay:0.15s]" />
+                  <span className="w-0.5 h-1.5 bg-gold animate-pulse [animation-delay:0.3s]" />
+                </span>
+                <span className="hidden sm:inline">Speaking · Stop</span>
+              </button>
+            )}
+
+            {speakerState.isSupported && (
+              <button
+                type="button"
+                onClick={toggleVoiceReply}
+                aria-label={voiceReplyEnabled ? "Mute Genie voice replies" : "Enable Genie voice replies"}
+                aria-pressed={voiceReplyEnabled}
+                title={voiceReplyEnabled ? "Voice replies ON (click to mute)" : "Voice replies muted (click to turn on)"}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                  voiceReplyEnabled
+                    ? "bg-cocoa border-gold/45 text-cream hover:bg-cocoa-700"
+                    : "bg-cream border-caramel/35 text-caramel hover:bg-sand"
+                }`}
+              >
+                {voiceReplyEnabled ? (
+                  <Volume2 className="h-3.5 w-3.5 text-gold" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5" />
+                )}
+                <span className="hidden sm:inline">{voiceReplyEnabled ? "Voice on" : "Muted"}</span>
+              </button>
+            )}
+
+            <Link
+              to="/discover"
+              className="rounded-lg bg-olive px-3 py-1.5 text-xs font-semibold text-cream hover:bg-olive-700 transition shadow-sm"
+            >
+              Explore kitchens
+            </Link>
+          </div>
         </div>
 
         <div ref={scrollRef} className="flex-1 overflow-y-auto scrollbar-thin px-4 sm:px-6 py-6">
@@ -527,10 +633,16 @@ export const GenieDashboardPage: React.FC = () => {
             )}
 
             <AnimatePresence initial={false}>
-              {messages.map((m) => {
-                const recs =
-                  m.role === "ASSISTANT" ? extractMessageDishes(m.toolCalls, m.content) : [];
+              {messages.map((m, msgIdx) => {
+                const isAssistant = m.role === "ASSISTANT";
+                const isLatestAssistant = isAssistant && msgIdx === messages.length - 1;
+                const recs = isAssistant ? extractMessageDishes(m.toolCalls, m.content) : [];
                 const uniquePhotos = recs.length > 0 ? assignUniqueDishPhotos(recs) : null;
+                const followUp =
+                  isLatestAssistant && m.content && !sending
+                    ? buildFollowUp(m.toolCalls, m.content, recs)
+                    : null;
+                const isThisSpeaking = speakerState.isSpeaking && speakerState.activeMessageId === m.id;
                 return (
                   <motion.div
                     key={m.id}
@@ -567,7 +679,49 @@ export const GenieDashboardPage: React.FC = () => {
                       >
                         {m.content ? (
                           m.role === "ASSISTANT" ? (
-                            renderFormattedText(m.content)
+                            <>
+                              {renderFormattedText(m.content)}
+                              {speakerState.isSupported && (
+                                <div className="mt-2 pt-1.5 border-t border-caramel/20 flex items-center justify-between gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (isThisSpeaking) {
+                                        speakerRef.current?.stop();
+                                      } else {
+                                        const textToRead = [
+                                          m.content,
+                                          followUp?.spokenQuestion ?? null,
+                                        ]
+                                          .filter(Boolean)
+                                          .join(". ");
+                                        speakerRef.current?.speak(textToRead, {
+                                          messageId: m.id,
+                                          lang: voice.language,
+                                        });
+                                      }
+                                    }}
+                                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold transition ${
+                                      isThisSpeaking
+                                        ? "bg-terracotta text-cream"
+                                        : "text-caramel hover:bg-sand hover:text-cocoa"
+                                    }`}
+                                  >
+                                    {isThisSpeaking ? (
+                                      <>
+                                        <Square className="h-2.5 w-2.5 fill-current" />
+                                        Stop speaking
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Volume2 className="h-3 w-3" />
+                                        Listen
+                                      </>
+                                    )}
+                                  </button>
+                                </div>
+                              )}
+                            </>
                           ) : (
                             m.content
                           )
@@ -660,6 +814,31 @@ export const GenieDashboardPage: React.FC = () => {
                               </div>
                             );
                           })}
+                        </div>
+                      )}
+
+                      {followUp && (followUp.displayQuestion || followUp.actions.length > 0) && (
+                        <div className="rounded-xl border border-olive/45 bg-olive/18 px-3.5 py-2.5 space-y-2">
+                          {followUp.displayQuestion && (
+                            <p className="text-xs font-semibold text-cocoa leading-snug">
+                              {followUp.displayQuestion}
+                            </p>
+                          )}
+                          {followUp.actions.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {followUp.actions.map((action) => (
+                                <button
+                                  key={action.label}
+                                  type="button"
+                                  disabled={sending}
+                                  onClick={() => void sendMessage(action.prompt)}
+                                  className="rounded-lg border border-caramel/40 bg-cream px-2.5 py-1 text-[11px] font-bold text-cocoa hover:bg-cocoa hover:text-cream hover:border-gold/50 disabled:opacity-50 transition shadow-sm"
+                                >
+                                  {action.label}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
