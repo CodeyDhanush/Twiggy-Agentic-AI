@@ -122,11 +122,8 @@ ttsRouter.post("/", requireAuth, async (req, res, next) => {
     }
 
     const chunks = chunkTextForTts(cleaned, 175);
-    const buffers: Buffer[] = [];
-    for (const chunk of chunks) {
-      const mp3 = await fetchChunkMp3(chunk, tl);
-      buffers.push(mp3);
-    }
+    // Fetch all MP3 chunks in parallel (preserves order) to cut multi-sentence latency 3x-4x.
+    const buffers = await Promise.all(chunks.map((chunk) => fetchChunkMp3(chunk, tl)));
 
     const combined = Buffer.concat(buffers);
     rememberAudio(cacheKey, combined);

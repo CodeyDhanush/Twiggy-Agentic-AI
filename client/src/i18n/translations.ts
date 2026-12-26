@@ -244,7 +244,7 @@ const EN: TranslationPack = {
   genieRetry: "Retry",
   genieRequestingMic: "Requesting microphone access...",
   genieVoiceCaptured: "Voice captured — press Enter or click Send",
-  genieVoiceMissingHint: "No native {lang} voice installed on this device; showing text in {lang}.",
+  genieVoiceMissingHint: "Could not play {lang} audio — please try again.",
   promptSpicyTitle: "Spicy food under ₹300",
   promptSpicySub: "Bold flavours within your budget",
   promptJainTitle: "Light Jain lunch",

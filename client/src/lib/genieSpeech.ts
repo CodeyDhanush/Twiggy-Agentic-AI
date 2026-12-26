@@ -486,7 +486,7 @@ export class GenieSpeaker {
       try {
         const utterance = new SpeechSynthesisUtterance(clean);
         utterance.lang = lang;
-        utterance.rate = options.rate ?? 1.28;
+        utterance.rate = options.rate ?? 1.45;
         utterance.pitch = 1.0;
         utterance.voice = matchedVoice;
 
@@ -546,8 +546,21 @@ export class GenieSpeaker {
       if (this.sessionSeq !== mySeq) return;
 
       const blobUrl = URL.createObjectURL(blob);
-      const audio = new Audio(blobUrl);
-      audio.playbackRate = Math.min(1.5, Math.max(0.95, rate ?? 1.22));
+      const audio = new Audio(blobUrl) as HTMLAudioElement & {
+        preservesPitch?: boolean;
+        webkitPreservesPitch?: boolean;
+        mozPreservesPitch?: boolean;
+      };
+      const targetRate = Math.min(1.85, Math.max(0.95, rate ?? 1.45));
+      const applySpeed = () => {
+        audio.preservesPitch = true;
+        audio.webkitPreservesPitch = true;
+        audio.mozPreservesPitch = true;
+        audio.defaultPlaybackRate = targetRate;
+        audio.playbackRate = targetRate;
+      };
+      applySpeed();
+      audio.onloadedmetadata = applySpeed;
       this.activeBlobUrl = blobUrl;
       this.activeAudio = audio;
 
