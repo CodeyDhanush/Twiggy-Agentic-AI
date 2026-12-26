@@ -1,6 +1,7 @@
 import type { IndianLanguageCode } from "../i18n/languages";
 import { translate } from "../i18n/translations";
 import type { ToolTrace } from "../types";
+import { api } from "./api";
 import type { InlineDishRec } from "./extractMessageDishes";
 import type { VoiceLanguage } from "./voiceSession";
 
@@ -235,15 +236,24 @@ export function buildFollowUp(
     };
   }
 
+  const chip = (
+    key: Parameters<typeof translate>[1],
+    enPrompt: string,
+    vars?: Record<string, string | number>
+  ): FollowUpAction => {
+    const label = translate(lang, key, vars);
+    return { label, prompt: lang === "en-IN" ? enPrompt : label };
+  };
+
   if (latest.tool === "place_order") {
     const q = translate(lang, "fuPlacedQuestion");
     return {
       displayQuestion: hasQuestion ? null : q,
       spokenQuestion: hasQuestion ? null : q,
       actions: [
-        { label: translate(lang, "fuTrackOrder"), prompt: "Track my latest order" },
-        { label: translate(lang, "fuCancelOrder"), prompt: "Cancel my latest order" },
-        { label: translate(lang, "fuOrderElse"), prompt: "Show popular dishes near me" },
+        chip("fuTrackOrder", "Track my latest order"),
+        chip("fuCancelOrder", "Cancel my latest order"),
+        chip("fuOrderElse", "Show popular dishes near me"),
       ],
     };
   }
@@ -254,9 +264,9 @@ export function buildFollowUp(
       displayQuestion: hasQuestion ? null : q,
       spokenQuestion: hasQuestion ? null : q,
       actions: [
-        { label: translate(lang, "fuYesPlace"), prompt: "Yes, confirm and place my order" },
-        { label: translate(lang, "fuShowCart"), prompt: "Show my cart" },
-        { label: translate(lang, "fuNoCancel"), prompt: "Do not place the order yet" },
+        chip("fuYesPlace", "Yes, confirm and place my order"),
+        chip("fuShowCart", "Show my cart"),
+        chip("fuNoCancel", "Do not place the order yet"),
       ],
     };
   }
@@ -283,13 +293,13 @@ export function buildFollowUp(
       spokenQuestion: hasQuestion ? null : q,
       actions: cancellable
         ? [
-            { label: translate(lang, "fuCancelOrder"), prompt: "Cancel my latest order" },
-            { label: translate(lang, "fuRefreshStatus"), prompt: "Track my latest order" },
-            { label: translate(lang, "fuOrderElse"), prompt: "Find something tasty to eat" },
+            chip("fuCancelOrder", "Cancel my latest order"),
+            chip("fuRefreshStatus", "Track my latest order"),
+            chip("fuOrderElse", "Find something tasty to eat"),
           ]
         : [
-            { label: translate(lang, "fuRefreshStatus"), prompt: "Track my latest order" },
-            { label: translate(lang, "fuOrderElse"), prompt: "Show top rated dishes near me" },
+            chip("fuRefreshStatus", "Track my latest order"),
+            chip("fuOrderElse", "Show top rated dishes near me"),
           ],
     };
   }
@@ -311,8 +321,8 @@ export function buildFollowUp(
       displayQuestion: hasQuestion ? null : q,
       spokenQuestion: hasQuestion ? null : q,
       actions: [
-        { label: translate(lang, "fuFindBiryani"), prompt: "Show top rated biryani options near me" },
-        { label: translate(lang, "fuLightVeg"), prompt: "Find a light vegetarian meal under ₹300" },
+        chip("fuFindBiryani", "Show top rated biryani options near me"),
+        chip("fuLightVeg", "Find a light vegetarian meal under ₹300"),
       ],
     };
   }
@@ -326,8 +336,8 @@ export function buildFollowUp(
         displayQuestion: hasQuestion ? null : q,
         spokenQuestion: hasQuestion ? null : q,
         actions: [
-          { label: translate(lang, "promptSpicyTitle"), prompt: "Find spicy vegetarian food under ₹300" },
-          { label: translate(lang, "fuFindBiryani"), prompt: "Show top rated biryani options near me" },
+          chip("promptSpicyTitle", "Find spicy vegetarian food under ₹300"),
+          chip("fuFindBiryani", "Show top rated biryani options near me"),
         ],
       };
     }
@@ -336,9 +346,9 @@ export function buildFollowUp(
       displayQuestion: hasQuestion ? null : q,
       spokenQuestion: hasQuestion ? null : q,
       actions: [
-        { label: translate(lang, "fuPlaceOrder"), prompt: "Place my order" },
-        { label: translate(lang, "fuMakeItTwo"), prompt: "Make it two" },
-        { label: translate(lang, "fuShowCart"), prompt: "Show my cart" },
+        chip("fuPlaceOrder", "Place my order"),
+        chip("fuMakeItTwo", "Make it two"),
+        chip("fuShowCart", "Show my cart"),
       ],
     };
   }
@@ -350,14 +360,17 @@ export function buildFollowUp(
       ? [
           {
             label: translate(lang, "fuAddItem", { name: first.name }),
-            prompt: `Add ${first.name} from ${first.restaurantName} to my cart`,
+            prompt:
+              lang === "en-IN"
+                ? `Add ${first.name} from ${first.restaurantName} to my cart`
+                : `${translate(lang, "fuAddItem", { name: first.name })} (${first.restaurantName})`,
           },
-          { label: translate(lang, "fuLessSpicy"), prompt: "Show something less spicy" },
-          { label: translate(lang, "fuShowCart"), prompt: "Show my cart" },
+          chip("fuLessSpicy", "Show something less spicy"),
+          chip("fuShowCart", "Show my cart"),
         ]
       : [
-          { label: translate(lang, "promptSpicyTitle"), prompt: "Show veg options under ₹300" },
-          { label: translate(lang, "promptJainTitle"), prompt: "Find a light Jain lunch near me" },
+          chip("promptSpicyTitle", "Show veg options under ₹300"),
+          chip("promptJainTitle", "Find a light Jain lunch near me"),
         ];
     return {
       displayQuestion: hasQuestion ? null : q,
@@ -410,8 +423,8 @@ export function selectBestVoice(
 export function isSpeechSynthesisSupported(): boolean {
   return (
     typeof window !== "undefined" &&
-    "speechSynthesis" in window &&
-    typeof SpeechSynthesisUtterance !== "undefined"
+    (("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") ||
+      typeof Audio !== "undefined")
   );
 }
 
@@ -424,6 +437,10 @@ export interface SpeakerState {
 export class GenieSpeaker {
   private activeMessageId: string | null = null;
   private isSpeaking = false;
+  private activeAudio: HTMLAudioElement | null = null;
+  private activeBlobUrl: string | null = null;
+  private abortController: AbortController | null = null;
+  private sessionSeq = 0;
   private listeners = new Set<(state: SpeakerState) => void>();
 
   public getState(): SpeakerState {
@@ -450,63 +467,150 @@ export class GenieSpeaker {
       onMissingVoice?: (lang: VoiceLanguage) => void;
     } = {}
   ): void {
-    if (!isSpeechSynthesisSupported()) return;
+    if (typeof window === "undefined") return;
     const lang = options.lang ?? "en-IN";
     const clean = formatTextForSpeech(text, lang);
     if (!clean) return;
 
     this.stop();
+    const mySeq = ++this.sessionSeq;
+    const msgId = options.messageId ?? null;
+
+    const hasBrowserSynth =
+      "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    const voices = hasBrowserSynth ? window.speechSynthesis.getVoices() : [];
+    const matchedVoice = hasBrowserSynth ? selectBestVoice(voices, lang) : null;
+
+    // 1. If a real installed native voice matches the selected Indian language, use instant local TTS.
+    if (hasBrowserSynth && matchedVoice) {
+      try {
+        const utterance = new SpeechSynthesisUtterance(clean);
+        utterance.lang = lang;
+        utterance.rate = options.rate ?? 1.28;
+        utterance.pitch = 1.0;
+        utterance.voice = matchedVoice;
+
+        this.activeMessageId = msgId;
+        this.isSpeaking = true;
+        this.emit();
+
+        utterance.onend = () => {
+          if (this.sessionSeq === mySeq) {
+            this.activeMessageId = null;
+            this.isSpeaking = false;
+            this.emit();
+          }
+        };
+
+        utterance.onerror = () => {
+          if (this.sessionSeq === mySeq) {
+            this.activeMessageId = null;
+            this.isSpeaking = false;
+            this.emit();
+          }
+        };
+
+        window.speechSynthesis.speak(utterance);
+        return;
+      } catch {
+        // Fall through to server-side MP3 TTS below.
+      }
+    }
+
+    // 2. Otherwise (e.g. Windows/Chrome/Android without Tamil/Telugu/Malayalam voice pack downloaded),
+    // automatically stream REAL native MP3 audio from our backend /api/tts endpoint!
+    void this.speakViaServerTts(clean, lang, msgId, mySeq, options.rate, options.onMissingVoice);
+  }
+
+  private async speakViaServerTts(
+    cleanText: string,
+    lang: VoiceLanguage,
+    msgId: string | null,
+    mySeq: number,
+    rate?: number,
+    onMissingVoice?: (lang: VoiceLanguage) => void
+  ): Promise<void> {
+    if (typeof Audio === "undefined") {
+      onMissingVoice?.(lang);
+      return;
+    }
+
+    const controller = new AbortController();
+    this.abortController = controller;
+    this.activeMessageId = msgId;
+    this.isSpeaking = true;
+    this.emit();
 
     try {
-      const synth = window.speechSynthesis;
-      const voices = synth.getVoices();
-      const matchedVoice = selectBestVoice(voices, lang);
+      const blob = await api.ttsBlob(cleanText, lang, controller.signal);
+      if (this.sessionSeq !== mySeq) return;
 
-      // Never speak a non-English Indian language using an unrelated English voice!
-      if (lang !== "en-IN" && voices.length > 0 && !matchedVoice) {
-        options.onMissingVoice?.(lang);
-        return;
-      }
+      const blobUrl = URL.createObjectURL(blob);
+      const audio = new Audio(blobUrl);
+      audio.playbackRate = Math.min(1.5, Math.max(0.95, rate ?? 1.22));
+      this.activeBlobUrl = blobUrl;
+      this.activeAudio = audio;
 
-      const utterance = new SpeechSynthesisUtterance(clean);
-      utterance.lang = lang;
-      // Snappy conversational speed (default 1.28x).
-      utterance.rate = options.rate ?? 1.28;
-      utterance.pitch = 1.0;
-
-      if (matchedVoice) utterance.voice = matchedVoice;
-
-      const msgId = options.messageId ?? null;
-      this.activeMessageId = msgId;
-      this.isSpeaking = true;
-      this.emit();
-
-      utterance.onend = () => {
-        if (this.activeMessageId === msgId) {
+      const finish = () => {
+        if (this.sessionSeq === mySeq) {
+          this.cleanupAudio();
           this.activeMessageId = null;
           this.isSpeaking = false;
           this.emit();
         }
       };
 
-      utterance.onerror = () => {
-        if (this.activeMessageId === msgId) {
-          this.activeMessageId = null;
-          this.isSpeaking = false;
-          this.emit();
-        }
+      audio.onended = finish;
+      audio.onerror = () => {
+        finish();
+        onMissingVoice?.(lang);
       };
 
-      synth.speak(utterance);
+      await audio.play();
     } catch {
+      if (this.sessionSeq !== mySeq) return;
+      this.cleanupAudio();
       this.activeMessageId = null;
       this.isSpeaking = false;
       this.emit();
+      if (!controller.signal.aborted) {
+        onMissingVoice?.(lang);
+      }
+    }
+  }
+
+  private cleanupAudio(): void {
+    if (this.activeAudio) {
+      try {
+        this.activeAudio.pause();
+        this.activeAudio.src = "";
+      } catch {
+        // ignore
+      }
+      this.activeAudio = null;
+    }
+    if (this.activeBlobUrl) {
+      try {
+        URL.revokeObjectURL(this.activeBlobUrl);
+      } catch {
+        // ignore
+      }
+      this.activeBlobUrl = null;
     }
   }
 
   public stop(): void {
-    if (isSpeechSynthesisSupported()) {
+    this.sessionSeq += 1;
+    if (this.abortController) {
+      this.abortController.abort();
+      this.abortController = null;
+    }
+    this.cleanupAudio();
+    if (
+      typeof window !== "undefined" &&
+      "speechSynthesis" in window &&
+      typeof SpeechSynthesisUtterance !== "undefined"
+    ) {
       try {
         window.speechSynthesis.cancel();
       } catch {

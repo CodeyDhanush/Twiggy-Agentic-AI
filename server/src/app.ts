@@ -14,6 +14,7 @@ import { groupRouter } from "./routes/group.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
 import { orderRouter } from "./routes/order.routes.js";
 import { restaurantRouter } from "./routes/restaurant.routes.js";
+import { ttsRouter } from "./routes/tts.routes.js";
 
 export function createApp() {
   const app = express();
@@ -55,6 +56,7 @@ export function createApp() {
   app.use("/api/chat", chatRouter);
   app.use("/api/conversations", conversationRouter);
   app.use("/api/groups", groupRouter);
+  app.use("/api/tts", ttsRouter);
 
   // Official MCP Streamable HTTP endpoint (authenticated via Bearer JWT)
   app.all("/mcp", (req, res) => {

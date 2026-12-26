@@ -163,6 +163,24 @@ export const api = {
       method: "DELETE",
     }),
 
+  // Server-side native TTS fallback for all 9 Indian languages (no device voice pack needed)
+  ttsBlob: async (text: string, language: string, signal?: AbortSignal): Promise<Blob> => {
+    const token = getStoredToken();
+    const res = await fetch(`${API_BASE}/api/tts`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ text, language }),
+      signal,
+    });
+    if (!res.ok) {
+      throw new Error(`TTS request failed (${res.status})`);
+    }
+    return res.blob();
+  },
+
   // Group ordering (Bonus)
   createGroup: (payload: { title?: string; restaurant_id?: string }) =>
     request<{ id: string; share_code: string; title: string }>("/api/groups", {
@@ -193,6 +211,7 @@ export async function streamGenieChat(
   handlers: {
     onMeta?: (data: { conversationId: string; agentMode: string; model: string }) => void;
     onDelta?: (text: string) => void;
+    onReplaceReply?: (text: string) => void;
     onToolStart?: (data: { tool: string; args: Record<string, unknown> }) => void;
     onToolResult?: (trace: ToolTrace) => void;
     onCartUpdate?: (cart: Cart) => void;
@@ -245,6 +264,8 @@ export async function streamGenieChat(
 
       if (event === "meta") handlers.onMeta?.(parsed as never);
       else if (event === "delta") handlers.onDelta?.((parsed as { text: string }).text);
+      else if (event === "replace_reply")
+        handlers.onReplaceReply?.((parsed as { text: string }).text);
       else if (event === "tool_start") handlers.onToolStart?.(parsed as never);
       else if (event === "tool_result") handlers.onToolResult?.(parsed as ToolTrace);
       else if (event === "cart_update") handlers.onCartUpdate?.(parsed as Cart);

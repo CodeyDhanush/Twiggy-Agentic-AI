@@ -1,17 +1,51 @@
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, CheckCircle2, ChevronDown, Loader2 } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
+import type { IndianLanguageCode } from "../i18n/languages";
 import type { ToolTrace } from "../types";
 
-const ACTIVITY_LABELS: Record<string, string> = {
-  search_restaurants: "Searching restaurants",
-  get_menu: "Retrieving menu",
-  add_to_cart: "Updating cart",
-  view_cart: "Checking live cart",
-  preview_order: "Preparing order preview",
-  place_order: "Placing order",
-  track_order: "Tracking order",
-  cancel_order: "Cancelling order",
+const ACTIVITY_LABELS_BY_LANG: Partial<Record<IndianLanguageCode, Record<string, string>>> = {
+  "en-IN": {
+    search_restaurants: "Searching restaurants",
+    get_menu: "Retrieving menu",
+    add_to_cart: "Updating cart",
+    view_cart: "Checking live cart",
+    preview_order: "Preparing order preview",
+    place_order: "Placing order",
+    track_order: "Tracking order",
+    cancel_order: "Cancelling order",
+  },
+  "ta-IN": {
+    search_restaurants: "உணவகங்களைத் தேடுகிறது",
+    get_menu: "மெனுவை எடுக்கிறது",
+    add_to_cart: "கார்ட்டை புதுப்பிக்கிறது",
+    view_cart: "லைவ் கார்ட்டை பார்க்கிறது",
+    preview_order: "ஆர்டர் முன்னோட்டம் தயாராகிறது",
+    place_order: "ஆர்டர் செய்கிறது",
+    track_order: "ஆர்டர் நிலையை பார்க்கிறது",
+    cancel_order: "ஆர்டரை ரத்து செய்கிறது",
+  },
+  "hi-IN": {
+    search_restaurants: "रेस्टोरेंट खोज रहा है",
+    get_menu: "मेनू ला रहा है",
+    add_to_cart: "कार्ट अपडेट कर रहा है",
+    view_cart: "लाइव कार्ट देख रहा है",
+    preview_order: "ऑर्डर प्रीव्यू बना रहा है",
+    place_order: "ऑर्डर प्लेस कर रहा है",
+    track_order: "ऑर्डर ट्रैक कर रहा है",
+    cancel_order: "ऑर्डर रद्द कर रहा है",
+  },
+  "te-IN": {
+    search_restaurants: "రెస్టారెంట్లు వెతుకుతోంది",
+    get_menu: "మెనూ తెస్తోంది",
+    add_to_cart: "కార్ట్ అప్డేట్ చేస్తోంది",
+    view_cart: "లైవ్ కార్ట్ చూస్తోంది",
+    preview_order: "ఆర్డర్ ప్రివ్యూ సిద్ధం చేస్తోంది",
+    place_order: "ఆర్డర్ పెడుతోంది",
+    track_order: "ఆర్డర్ ట్రాక్ చేస్తోంది",
+    cancel_order: "ఆర్డర్ రద్దు చేస్తోంది",
+  },
 };
 
 function sanitizeForDisplay(value: unknown): unknown {
@@ -29,8 +63,10 @@ function sanitizeForDisplay(value: unknown): unknown {
 }
 
 export const ToolTraceCard: React.FC<{ trace: ToolTrace }> = ({ trace }) => {
+  const { language } = useLanguage();
   const [open, setOpen] = useState(false);
-  const label = ACTIVITY_LABELS[trace.tool] ?? trace.tool;
+  const langMap = ACTIVITY_LABELS_BY_LANG[language] ?? ACTIVITY_LABELS_BY_LANG["en-IN"]!;
+  const label = langMap[trace.tool] ?? ACTIVITY_LABELS_BY_LANG["en-IN"]![trace.tool] ?? trace.tool;
 
   return (
     <div className="inline-block max-w-full align-top">

@@ -315,6 +315,14 @@ export const GenieDashboardPage: React.FC = () => {
               )
             );
           },
+          onReplaceReply: (replacedText) => {
+            streamedText = replacedText;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantMsgId ? { ...m, content: replacedText } : m
+              )
+            );
+          },
           onToolStart: ({ tool, args }) => {
             setMessages((prev) =>
               prev.map((m) =>
@@ -342,16 +350,24 @@ export const GenieDashboardPage: React.FC = () => {
             setCart(done.cart);
             setActiveConvId(done.conversationId);
             setAgentMode(done.agentMode);
+            const finalText = done.reply?.trim() || streamedText;
+            if (done.reply && done.reply !== streamedText) {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantMsgId ? { ...m, content: done.reply } : m
+                )
+              );
+            }
             void loadConversations();
 
-            // Speak concise structured reply (faster 1.28x pace) strictly in selected Indian language when Voice Reply is ON.
-            if (voiceReplyRef.current && (streamedText.trim() || streamedTools.length > 0)) {
+            // Speak concise structured reply strictly in selected Indian language (native voice OR /api/tts MP3).
+            if (voiceReplyRef.current && (finalText.trim() || streamedTools.length > 0)) {
               const lang = languageRef.current;
-              const dishes = extractMessageDishes(streamedTools, streamedText);
-              const followUp = buildFollowUp(streamedTools, streamedText, dishes, lang);
+              const dishes = extractMessageDishes(streamedTools, finalText);
+              const followUp = buildFollowUp(streamedTools, finalText, dishes, lang);
               const toSpeak = buildSpokenReply(
                 streamedTools,
-                streamedText,
+                finalText,
                 followUp.spokenQuestion,
                 lang
               );
@@ -360,7 +376,8 @@ export const GenieDashboardPage: React.FC = () => {
                 lang,
                 onMissingVoice: () => {
                   showToast(
-                    tRef.current("genieVoiceMissingHint", { lang: metaRef.current.nativeName })
+                    tRef.current("genieVoiceMissingHint", { lang: metaRef.current.nativeName }),
+                    "error"
                   );
                 },
               });
@@ -714,7 +731,7 @@ export const GenieDashboardPage: React.FC = () => {
                         whileHover={{ y: -2 }}
                         whileTap={{ scale: 0.98 }}
                         type="button"
-                        onClick={() => void sendMessage(card.prompt)}
+                        onClick={() => void sendMessage(t(card.titleKey))}
                         className={`genie-prompt-card group flex flex-col sm:flex-row items-start gap-2 sm:gap-3.5 rounded-xl sm:rounded-2xl border p-3 sm:p-4 text-left shadow-surface hover:shadow-elevated transition ${card.cardCls}`}
                       >
                         <div

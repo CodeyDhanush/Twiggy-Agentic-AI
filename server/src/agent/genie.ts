@@ -1,5 +1,5 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { streamText, tool, type CoreMessage } from "ai";
+import { generateText, streamText, tool, type CoreMessage } from "ai";
 import { z } from "zod";
 import { HIGH_VALUE_THRESHOLD_INR } from "../config/constants.js";
 import { env, isGeminiConfigured } from "../config/env.js";
@@ -18,6 +18,7 @@ export interface GenieStreamEvent {
   type:
     | "meta"
     | "delta"
+    | "replace_reply"
     | "tool_start"
     | "tool_result"
     | "cart_update"
@@ -57,6 +58,34 @@ const LANGUAGE_LABELS: Record<string, string> = {
   "gu-IN": "Gujarati (ગુજરાતી)",
 };
 
+const LANGUAGE_SCRIPT_REGEX: Record<string, RegExp> = {
+  "hi-IN": /[\u0900-\u097F]/g,
+  "mr-IN": /[\u0900-\u097F]/g,
+  "ta-IN": /[\u0B80-\u0BFF]/g,
+  "te-IN": /[\u0C00-\u0C7F]/g,
+  "ml-IN": /[\u0D00-\u0D7F]/g,
+  "kn-IN": /[\u0C80-\u0CFF]/g,
+  "bn-IN": /[\u0980-\u09FF]/g,
+  "gu-IN": /[\u0A80-\u0AFF]/g,
+};
+
+/**
+ * Checks whether a reply actually uses the selected regional Indian script
+ * (instead of drifting back to English sentences after English tool JSON).
+ */
+export function hasExpectedNativeScript(text: string, langCode?: string): boolean {
+  if (!langCode || langCode === "en-IN") return true;
+  const rx = LANGUAGE_SCRIPT_REGEX[langCode];
+  if (!rx) return true;
+  const trimmed = text.trim();
+  if (!trimmed) return true;
+  const nativeMatches = trimmed.match(rx)?.length ?? 0;
+  const latinMatches = trimmed.match(/[A-Za-z]/g)?.length ?? 0;
+  if (nativeMatches === 0) return false;
+  // Require at least 20% of letter characters to be in the native Indian script.
+  return nativeMatches / (nativeMatches + latinMatches) >= 0.2;
+}
+
 function buildSystemPrompt(params: {
   user: AuthenticatedUser;
   cartSnapshot: unknown;
@@ -67,7 +96,12 @@ function buildSystemPrompt(params: {
   const langInstruction =
     langCode === "en-IN"
       ? ""
-      : `\n\n### CRITICAL RESPONSE LANGUAGE RULE\nThe user selected **${LANGUAGE_LABELS[langCode]}** (\`${langCode}\`).\n- Write your **ENTIRE** conversational reply naturally in **${LANGUAGE_LABELS[langCode]}** using its native script (DO NOT reply in English sentences!).\n- Keep MCP tool arguments in English/numbers so search & ordering work accurately, and preserve dish/restaurant proper names and ₹ prices accurately while explaining everything to the user in **${LANGUAGE_LABELS[langCode]}**.\n`;
+      : `\n\n### CRITICAL RESPONSE LANGUAGE RULE (HIGHEST PRIORITY)\nThe user selected **${LANGUAGE_LABELS[langCode]}** (\`${langCode}\`).\n- You MUST write your **ENTIRE** conversational reply naturally in **${LANGUAGE_LABELS[langCode]}** using its native script (DO NOT reply in English sentences, even if the user prompt or MCP tool JSON is in English!).\n- Translate headings, descriptions, spice labels, ETA notes, and closing questions into **${LANGUAGE_LABELS[langCode]}**.\n- Keep MCP tool arguments in English/numbers so search & ordering work accurately, and preserve restaurant names, dish names, ₹ prices, and dish IDs.\n`;
+
+  const langFooter =
+    langCode === "en-IN"
+      ? ""
+      : `\n\n**FINAL REMINDER BEFORE RESPONDING:** Write your entire response in **${LANGUAGE_LABELS[langCode]}** native script only — zero English sentences!`;
 
   return `You are **Genie**, Twiggy's AI food ordering assistant running on the Model Context Protocol (MCP).${langInstruction}
 
@@ -104,7 +138,7 @@ ${JSON.stringify(params.preferences ?? {}, null, 2)}
    - When the user explicitly confirms in the NEXT turn, call \`place_order\` using the EXACT \`confirmation_id\` returned by the server's \`preview_order\` tool.
    - If \`total > ₹${HIGH_VALUE_THRESHOLD_INR}\`, you MUST warn the user that the order exceeds ₹${HIGH_VALUE_THRESHOLD_INR} and request **additional explicit high-value confirmation** before calling \`place_order\` with \`confirm_high_value: true\`.
 7. **Concise, Helpful Style & Tool Efficiency**:
-   - Avoid redundant repeated \`search_restaurants\` calls. Once you have good results, reply concisely with dish IDs, restaurant names, prices as ₹XXX, and ETAs. Do not exhaust steps searching forever.`;
+   - Avoid redundant repeated \`search_restaurants\` calls. Once you have good results, reply concisely with dish IDs, restaurant names, prices as ₹XXX, and ETAs. Do not exhaust steps searching forever.${langFooter}`;
 }
 
 /**
@@ -411,13 +445,17 @@ export async function runGenieTurn(params: {
         }),
       };
 
+      const langCode = params.language && LANGUAGE_LABELS[params.language] ? params.language : "en-IN";
       const coreMessages: CoreMessage[] = history.slice(-16).map((m) => ({
         role: m.role === "USER" ? "user" : "assistant",
         content: m.content,
       }));
       coreMessages.push({
         role: "user",
-        content: params.message,
+        content:
+          langCode === "en-IN"
+            ? params.message
+            : `${params.message}\n\n[Language requirement: Reply strictly in ${LANGUAGE_LABELS[langCode]} native script. Do NOT write English sentences.]`,
       });
 
       const systemPrompt =
@@ -463,6 +501,30 @@ export async function runGenieTurn(params: {
       }
       if (!reply.trim()) {
         console.warn(`Gemini returned empty text (finishReason=${finishReason}, toolCalls=${toolCalls.length})`);
+      }
+
+      // Safety net: if the user selected a non-English Indian language and Gemini still drifted
+      // back to English after reading English tool JSON, run one fast translation pass.
+      if (langCode !== "en-IN" && reply.trim() && !hasExpectedNativeScript(reply, langCode)) {
+        try {
+          const translated = await generateText({
+            model: google(modelName),
+            temperature: 0.1,
+            prompt:
+              `Rewrite the following food-ordering assistant reply completely in natural **${LANGUAGE_LABELS[langCode]}** using its native script.\n` +
+              `- Do NOT leave any English sentences, headings, or labels (translate words like "Here are", "Spice", "ETA", "mins", "Jain friendly", "Would you like to add...").\n` +
+              `- Preserve exact restaurant names, dish names, ₹ prices, numbers, ratings, and markdown formatting (**bold**, bullets).\n` +
+              `- Output ONLY the rewritten reply in ${LANGUAGE_LABELS[langCode]}.\n\n` +
+              `Reply to rewrite:\n${reply}`,
+          });
+          const rewritten = translated.text.trim();
+          if (rewritten && hasExpectedNativeScript(rewritten, langCode)) {
+            reply = rewritten;
+            emit({ type: "replace_reply", data: { text: reply } });
+          }
+        } catch (trErr) {
+          console.warn("Language rewrite fallback failed:", trErr);
+        }
       }
 
       const finalUsage = await streamResult.usage;
