@@ -1,3 +1,5 @@
+import type { IndianLanguageCode } from "../i18n/languages";
+import { translate } from "../i18n/translations";
 import type { ToolTrace } from "../types";
 import type { InlineDishRec } from "./extractMessageDishes";
 import type { VoiceLanguage } from "./voiceSession";
@@ -8,37 +10,34 @@ export interface FollowUpAction {
 }
 
 export interface FollowUpSuggestion {
-  /** Concise human question to display & speak aloud (null when Genie already asked one). */
   displayQuestion: string | null;
-  /** Question appended to spoken TTS only if Genie's reply didn't already end with a question. */
   spokenQuestion: string | null;
-  /** One-tap quick reply chips rendered below the latest assistant message. */
   actions: FollowUpAction[];
 }
 
 /**
- * Cleans markdown and internal IDs so browser TTS reads Genie replies naturally like a human.
+ * Cleans markdown and internal IDs so browser TTS reads Genie replies naturally in any Indian language.
  */
-export function formatTextForSpeech(raw: string): string {
+export function formatTextForSpeech(raw: string, lang: IndianLanguageCode = "en-IN"): string {
   if (!raw) return "";
   let s = raw;
+  const rupeesWord = translate(lang, "trackRupees");
 
   // Remove confirmation IDs and raw dish/restaurant codes that sound robotic aloud.
-  s = s.replace(/\bcfm_[A-Za-z0-9_-]+\b/g, "your confirmation code");
+  s = s.replace(/\bcfm_[A-Za-z0-9_-]+\b/g, "");
   s = s.replace(/\s*\(\s*(?:D\d{3,5}|R\d{2,4})\s*\)/gi, "");
   s = s.replace(/`(?:D\d{3,5}|R\d{2,4})`/gi, "");
   s = s.replace(/\b(?:D\d{4}|R\d{3})\b/g, "");
 
-  // Convert currency & common food-delivery shorthand into natural spoken English.
-  s = s.replace(/₹\s*(\d+(?:,\d{3})*(?:\.\d+)?)/g, "$1 rupees");
-  s = s.replace(/~\s*(\d+)\s*mins?\b/gi, "about $1 minutes");
+  // Convert currency & shorthand into the selected language's spoken form.
+  s = s.replace(/₹\s*(\d+(?:,\d{3})*(?:\.\d+)?)/g, `$1 ${rupeesWord}`);
+  s = s.replace(/~\s*(\d+)\s*mins?\b/gi, (_, m) => translate(lang, "trackAboutMins", { eta: m }));
   s = s.replace(/\b(\d+)\s*mins?\b/gi, "$1 minutes");
-  s = s.replace(/\b(\d+(?:\.\d+)?)\s*km\b/gi, "$1 kilometers");
-  s = s.replace(/\b(\d+(?:\.\d+)?)\s*\/\s*5\b/g, "$1 out of 5");
-  s = s.replace(/×/g, " times ");
-  s = s.replace(/&/g, " and ");
+  s = s.replace(/\b(\d+(?:\.\d+)?)\s*km\b/gi, "$1 km");
+  s = s.replace(/×/g, " ");
+  s = s.replace(/&/g, " ");
 
-  // Strip markdown formatting, code fences, bullet markers, and decorative symbols.
+  // Strip markdown formatting, code fences, bullet markers, and emojis.
   s = s.replace(/```[\s\S]*?```/g, " ");
   s = s.replace(/`([^`]+)`/g, "$1");
   s = s.replace(/\*\*([^*]+)\*\*/g, "$1");
@@ -56,7 +55,6 @@ export function formatTextForSpeech(raw: string): string {
   s = s.replace(/\s+,/g, ",");
   s = s.replace(/\s{2,}/g, " ").trim();
 
-  // Keep long multi-dish walls comfortable to listen to without rambling forever.
   if (s.length > 520) {
     const cut = s.lastIndexOf(".", 520);
     s = (cut > 200 ? s.slice(0, cut + 1) : s.slice(0, 520)).trim();
@@ -78,18 +76,32 @@ interface TrackOrderLike {
   orders?: TrackOrderLike[];
 }
 
+function localizeStatus(statusRaw: string, lang: IndianLanguageCode): string {
+  switch (statusRaw) {
+    case "PLACED":
+      return translate(lang, "statusPlaced");
+    case "ACCEPTED":
+      return translate(lang, "statusAccepted");
+    case "PREPARING":
+      return translate(lang, "statusPreparing");
+    case "OUT_FOR_DELIVERY":
+      return translate(lang, "statusOutForDelivery");
+    case "DELIVERED":
+      return translate(lang, "statusDelivered");
+    case "CANCELLED":
+      return translate(lang, "statusCancelled");
+    default:
+      return statusRaw.replace(/_/g, " ").toLowerCase();
+  }
+}
+
 /**
- * Formats a concise, structured spoken script specifically for `track_order`:
- * 1. "Here is the current status of your latest order."
- * 2. Restaurant name
- * 3. Status
- * 4. Items ordered
- * 5. Total amount
- * 6. Delivery time (if active)
- * 7. Delivering to / Delivered to address
- * 8. Next-step closing line ("I will let you know once the restaurant accepts and starts preparing.")
+ * Formats a concise, structured spoken script for `track_order` strictly in the user's selected Indian language.
  */
-export function formatTrackOrderForSpeech(toolCalls?: ToolTrace[]): string | null {
+export function formatTrackOrderForSpeech(
+  toolCalls?: ToolTrace[],
+  lang: IndianLanguageCode = "en-IN"
+): string | null {
   if (!toolCalls || toolCalls.length === 0) return null;
   const latestTrack = [...toolCalls].reverse().find((t) => t.tool === "track_order" && !t.isError);
   if (!latestTrack || !latestTrack.result || typeof latestTrack.result !== "object") return null;
@@ -105,14 +117,18 @@ export function formatTrackOrderForSpeech(toolCalls?: ToolTrace[]): string | nul
   if (!order) return null;
 
   const statusRaw = (order.status ?? "").toUpperCase();
-  const statusWords = statusRaw ? statusRaw.replace(/_/g, " ").toLowerCase() : "";
-  const parts: string[] = ["Here is the current status of your latest order."];
+  const statusWords = statusRaw
+    ? lang === "en-IN"
+      ? statusRaw.replace(/_/g, " ").toLowerCase()
+      : localizeStatus(statusRaw, lang)
+    : "";
+  const parts: string[] = [translate(lang, "trackIntro")];
 
   if (order.restaurant?.name) {
-    parts.push(`Restaurant: ${order.restaurant.name}.`);
+    parts.push(`${translate(lang, "trackRestaurant")}: ${order.restaurant.name}.`);
   }
   if (statusWords) {
-    parts.push(`Status: ${statusWords}.`);
+    parts.push(`${translate(lang, "trackStatus")}: ${statusWords}.`);
   }
   if (order.items && order.items.length > 0) {
     const itemList = order.items
@@ -120,11 +136,11 @@ export function formatTrackOrderForSpeech(toolCalls?: ToolTrace[]): string | nul
       .map((i) => `${i.quantity ?? 1} ${i.name}`)
       .join(", ");
     if (itemList) {
-      parts.push(`Item ordered: ${itemList}.`);
+      parts.push(`${translate(lang, "trackItemOrdered")}: ${itemList}.`);
     }
   }
   if (order.total !== undefined && order.total !== null) {
-    parts.push(`Total amount: ${order.total} rupees.`);
+    parts.push(`${translate(lang, "trackTotalAmount")}: ${order.total} ${translate(lang, "trackRupees")}.`);
   }
   if (
     order.eta_minutes !== undefined &&
@@ -132,33 +148,36 @@ export function formatTrackOrderForSpeech(toolCalls?: ToolTrace[]): string | nul
     statusRaw !== "DELIVERED" &&
     statusRaw !== "CANCELLED"
   ) {
-    parts.push(`Delivery time: about ${order.eta_minutes} minutes.`);
+    parts.push(`${translate(lang, "trackDeliveryTime")}: ${translate(lang, "trackAboutMins", { eta: order.eta_minutes })}.`);
   }
   if (order.delivery_address) {
-    const prefix = statusRaw === "DELIVERED" ? "Delivered to" : "Delivering to";
+    const prefix = statusRaw === "DELIVERED" ? translate(lang, "trackDeliveredTo") : translate(lang, "trackDeliveringTo");
     parts.push(`${prefix}: ${order.delivery_address}.`);
   }
 
   switch (statusRaw) {
     case "PLACED":
-      parts.push("I will let you know once the restaurant accepts and starts preparing.");
+      parts.push(translate(lang, "trackClosePlaced"));
       break;
     case "ACCEPTED":
-      parts.push("I will let you know once the restaurant starts preparing.");
+      parts.push(translate(lang, "trackCloseAccepted"));
       break;
     case "PREPARING":
-      parts.push("I will let you know once it is out for delivery.");
+      parts.push(translate(lang, "trackClosePreparing"));
       break;
     case "OUT_FOR_DELIVERY":
-      parts.push("Your order is on the way and will arrive shortly.");
+      parts.push(translate(lang, "trackCloseOut"));
       break;
     case "DELIVERED":
-      parts.push("It has been delivered to your address. Enjoy your meal.");
+      parts.push(translate(lang, "trackCloseDelivered"));
       break;
     case "CANCELLED":
       if (order.refund_amount !== undefined && order.refund_amount !== null) {
         parts.push(
-          `Refund amount is ${order.refund_amount} rupees after a ${order.cancellation_fee ?? 0} rupees cancellation fee.`
+          translate(lang, "trackRefundLine", {
+            refund: order.refund_amount,
+            fee: order.cancellation_fee ?? 0,
+          })
         );
       }
       break;
@@ -169,19 +188,15 @@ export function formatTrackOrderForSpeech(toolCalls?: ToolTrace[]): string | nul
   return parts.join(" ");
 }
 
-/**
- * Returns the exact spoken text for an assistant message:
- * - For `track_order`, returns the concise structured order summary.
- * - For all other turns, cleans the assistant text and appends any non-duplicate follow-up question.
- */
 export function buildSpokenReply(
   toolCalls: ToolTrace[] | undefined,
   content: string,
-  spokenQuestion?: string | null
+  spokenQuestion?: string | null,
+  lang: IndianLanguageCode = "en-IN"
 ): string {
-  const trackScript = formatTrackOrderForSpeech(toolCalls);
+  const trackScript = formatTrackOrderForSpeech(toolCalls, lang);
   if (trackScript) return trackScript;
-  return formatTextForSpeech([content, spokenQuestion].filter(Boolean).join(". "));
+  return formatTextForSpeech([content, spokenQuestion].filter(Boolean).join(". "), lang);
 }
 
 function alreadyAsksQuestion(content: string): boolean {
@@ -193,13 +208,13 @@ function alreadyAsksQuestion(content: string): boolean {
 }
 
 /**
- * Generates contextual, human-like follow-up questions and quick-reply buttons
- * matching the latest MCP tool action (order placement, preview, tracking, cancellation, search).
+ * Generates contextual follow-up questions and quick-reply buttons strictly in the selected Indian language.
  */
 export function buildFollowUp(
   toolCalls: ToolTrace[] | undefined,
   content: string,
-  dishes: InlineDishRec[]
+  dishes: InlineDishRec[],
+  lang: IndianLanguageCode = "en-IN"
 ): FollowUpSuggestion {
   const hasQuestion = alreadyAsksQuestion(content);
 
@@ -207,41 +222,41 @@ export function buildFollowUp(
     return { displayQuestion: null, spokenQuestion: null, actions: [] };
   }
 
-  // Inspect latest successful tool call
   const latest = [...toolCalls].reverse().find((t) => !t.isError);
   if (!latest) {
+    const q = translate(lang, "fuSearchQuestion");
     return {
-      displayQuestion: hasQuestion ? null : "Would you like me to find a safer alternative?",
-      spokenQuestion: hasQuestion ? null : "Would you like me to find a safer alternative?",
+      displayQuestion: hasQuestion ? null : q,
+      spokenQuestion: hasQuestion ? null : q,
       actions: [
-        { label: "Find safe alternatives", prompt: "Show safe dishes matching my profile" },
-        { label: "Show my cart", prompt: "Show my cart" },
+        { label: translate(lang, "fuLightVeg"), prompt: "Show safe dishes matching my profile" },
+        { label: translate(lang, "fuShowCart"), prompt: "Show my cart" },
       ],
     };
   }
 
   if (latest.tool === "place_order") {
-    const q = "Would you like to track your order or cancel it?";
+    const q = translate(lang, "fuPlacedQuestion");
     return {
       displayQuestion: hasQuestion ? null : q,
       spokenQuestion: hasQuestion ? null : q,
       actions: [
-        { label: "Track my order", prompt: "Track my latest order" },
-        { label: "Cancel my order", prompt: "Cancel my latest order" },
-        { label: "Order something else", prompt: "Show popular dishes near me" },
+        { label: translate(lang, "fuTrackOrder"), prompt: "Track my latest order" },
+        { label: translate(lang, "fuCancelOrder"), prompt: "Cancel my latest order" },
+        { label: translate(lang, "fuOrderElse"), prompt: "Show popular dishes near me" },
       ],
     };
   }
 
   if (latest.tool === "preview_order") {
-    const q = "Should I confirm and place this order, or would you like to make changes?";
+    const q = translate(lang, "fuPreviewQuestion");
     return {
       displayQuestion: hasQuestion ? null : q,
       spokenQuestion: hasQuestion ? null : q,
       actions: [
-        { label: "Yes, place order", prompt: "Yes, confirm and place my order" },
-        { label: "Show my cart", prompt: "Show my cart" },
-        { label: "No, cancel", prompt: "Do not place the order yet" },
+        { label: translate(lang, "fuYesPlace"), prompt: "Yes, confirm and place my order" },
+        { label: translate(lang, "fuShowCart"), prompt: "Show my cart" },
+        { label: translate(lang, "fuNoCancel"), prompt: "Do not place the order yet" },
       ],
     };
   }
@@ -258,20 +273,23 @@ export function buildFollowUp(
       status === "PLACED" || status === "ACCEPTED" || status === "PREPARING";
     const feePct = status === "PREPARING" ? 40 : status === "ACCEPTED" ? 15 : 5;
     const q = cancellable
-      ? `Would you like to cancel this order (${feePct}% fee applies in ${status.toLowerCase()} stage), or keep tracking it?`
-      : "Would you like to refresh the status or order something else?";
+      ? translate(lang, "fuTrackCancellable", {
+          fee: feePct,
+          status: status.toLowerCase(),
+        })
+      : translate(lang, "fuTrackActive");
     return {
       displayQuestion: hasQuestion ? null : q,
       spokenQuestion: hasQuestion ? null : q,
       actions: cancellable
         ? [
-            { label: "Cancel my order", prompt: "Cancel my latest order" },
-            { label: "Refresh status", prompt: "Track my latest order" },
-            { label: "Order something else", prompt: "Find something tasty to eat" },
+            { label: translate(lang, "fuCancelOrder"), prompt: "Cancel my latest order" },
+            { label: translate(lang, "fuRefreshStatus"), prompt: "Track my latest order" },
+            { label: translate(lang, "fuOrderElse"), prompt: "Find something tasty to eat" },
           ]
         : [
-            { label: "Refresh status", prompt: "Track my latest order" },
-            { label: "Order something else", prompt: "Show top rated dishes near me" },
+            { label: translate(lang, "fuRefreshStatus"), prompt: "Track my latest order" },
+            { label: translate(lang, "fuOrderElse"), prompt: "Show top rated dishes near me" },
           ],
     };
   }
@@ -280,19 +298,21 @@ export function buildFollowUp(
     const result = latest.result as {
       refund_amount?: number;
       cancellation_fee?: number;
-      cancellation_fee_pct?: number;
     } | null;
-    const refundSummary =
+    const refundLine =
       result?.refund_amount !== undefined
-        ? ` ₹${result.refund_amount} will be refunded after a ₹${result.cancellation_fee ?? 0} (${result.cancellation_fee_pct ?? 0}%) fee.`
+        ? ` ${translate(lang, "trackRefundLine", {
+            refund: result.refund_amount,
+            fee: result.cancellation_fee ?? 0,
+          })}`
         : "";
-    const q = `Your order is cancelled.${refundSummary} Would you like to order something else?`;
+    const q = `${translate(lang, "fuCancelledQuestion")}${refundLine}`;
     return {
       displayQuestion: hasQuestion ? null : q,
       spokenQuestion: hasQuestion ? null : q,
       actions: [
-        { label: "Find biryani nearby", prompt: "Show top rated biryani options near me" },
-        { label: "Light veg meal", prompt: "Find a light vegetarian meal under ₹300" },
+        { label: translate(lang, "fuFindBiryani"), prompt: "Show top rated biryani options near me" },
+        { label: translate(lang, "fuLightVeg"), prompt: "Find a light vegetarian meal under ₹300" },
       ],
     };
   }
@@ -301,42 +321,43 @@ export function buildFollowUp(
     const result = latest.result as { items?: unknown[] } | null;
     const hasItems = (result?.items?.length ?? 0) > 0;
     if (!hasItems) {
-      const q = "Your cart is empty. What would you like to order?";
+      const q = translate(lang, "cartEmptyTitle");
       return {
         displayQuestion: hasQuestion ? null : q,
         spokenQuestion: hasQuestion ? null : q,
         actions: [
-          { label: "Spicy veg under ₹300", prompt: "Find spicy vegetarian food under ₹300" },
-          { label: "Best biryani nearby", prompt: "Show top rated biryani options near me" },
+          { label: translate(lang, "promptSpicyTitle"), prompt: "Find spicy vegetarian food under ₹300" },
+          { label: translate(lang, "fuFindBiryani"), prompt: "Show top rated biryani options near me" },
         ],
       };
     }
-    const q = "Would you like to place this order now, or add another item?";
+    const q = translate(lang, "fuCartQuestion");
     return {
       displayQuestion: hasQuestion ? null : q,
       spokenQuestion: hasQuestion ? null : q,
       actions: [
-        { label: "Place my order", prompt: "Place my order" },
-        { label: "Make it two", prompt: "Make it two" },
-        { label: "Show my cart", prompt: "Show my cart" },
+        { label: translate(lang, "fuPlaceOrder"), prompt: "Place my order" },
+        { label: translate(lang, "fuMakeItTwo"), prompt: "Make it two" },
+        { label: translate(lang, "fuShowCart"), prompt: "Show my cart" },
       ],
     };
   }
 
   if (latest.tool === "search_restaurants" || latest.tool === "get_menu") {
     const first = dishes[0];
-    const q = first
-      ? "Would you like me to add any of these dishes to your cart, or look for something else?"
-      : "Would you like to try a different cuisine, budget, or spice level?";
+    const q = translate(lang, "fuSearchQuestion");
     const actions: FollowUpAction[] = first
       ? [
-          { label: `Add ${first.name}`, prompt: `Add ${first.name} from ${first.restaurantName} to my cart` },
-          { label: "Something less spicy", prompt: "Show something less spicy" },
-          { label: "Show my cart", prompt: "Show my cart" },
+          {
+            label: translate(lang, "fuAddItem", { name: first.name }),
+            prompt: `Add ${first.name} from ${first.restaurantName} to my cart`,
+          },
+          { label: translate(lang, "fuLessSpicy"), prompt: "Show something less spicy" },
+          { label: translate(lang, "fuShowCart"), prompt: "Show my cart" },
         ]
       : [
-          { label: "Under ₹300", prompt: "Show veg options under ₹300" },
-          { label: "Light Jain lunch", prompt: "Find a light Jain lunch near me" },
+          { label: translate(lang, "promptSpicyTitle"), prompt: "Show veg options under ₹300" },
+          { label: translate(lang, "promptJainTitle"), prompt: "Find a light Jain lunch near me" },
         ];
     return {
       displayQuestion: hasQuestion ? null : q,
@@ -349,7 +370,9 @@ export function buildFollowUp(
 }
 
 /**
- * Selects the most natural-sounding available voice matching the user's selected language.
+ * Selects a matching voice STRICTLY for the user's selected Indian language.
+ * Returns `null` if no voice for that language is installed on the device so we never
+ * silently fall back to reading Tamil/Telugu/Hindi text with an English voice!
  */
 export function selectBestVoice(
   voices: SpeechSynthesisVoice[],
@@ -359,24 +382,37 @@ export function selectBestVoice(
   const target = lang.toLowerCase();
   const baseLang = target.split("-")[0];
 
+  const matching = voices.filter((v) => {
+    const vLang = (v.lang || "").toLowerCase();
+    return vLang === target || vLang.startsWith(`${baseLang}-`) || vLang === baseLang;
+  });
+
+  if (matching.length === 0) return null;
+
   const score = (v: SpeechSynthesisVoice): number => {
     const vLang = (v.lang || "").toLowerCase();
     const vName = (v.name || "").toLowerCase();
     let s = 0;
     if (vLang === target) s += 100;
-    else if (vLang.startsWith(baseLang)) s += 60;
+    else s += 60;
     if (/natural|neural|online/.test(vName)) s += 30;
-    if (/google|neerja|heera|ravi|samantha|aria|jenny/.test(vName)) s += 20;
+    if (/google|neerja|heera|ravi|pallavi|shruti|mohan|valluvar|kalpana|midhun|sobha|tanishaa|aarohi|dhwani/.test(vName)) {
+      s += 20;
+    }
     if (v.localService) s += 2;
     return s;
   };
 
-  const ranked = [...voices].sort((a, b) => score(b) - score(a));
-  return score(ranked[0]) > 0 ? ranked[0] : voices[0];
+  matching.sort((a, b) => score(b) - score(a));
+  return matching[0];
 }
 
 export function isSpeechSynthesisSupported(): boolean {
-  return typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+  return (
+    typeof window !== "undefined" &&
+    "speechSynthesis" in window &&
+    typeof SpeechSynthesisUtterance !== "undefined"
+  );
 }
 
 export interface SpeakerState {
@@ -405,24 +441,40 @@ export class GenieSpeaker {
     };
   }
 
-  public speak(text: string, options: { messageId?: string; lang?: VoiceLanguage; rate?: number } = {}): void {
+  public speak(
+    text: string,
+    options: {
+      messageId?: string;
+      lang?: VoiceLanguage;
+      rate?: number;
+      onMissingVoice?: (lang: VoiceLanguage) => void;
+    } = {}
+  ): void {
     if (!isSpeechSynthesisSupported()) return;
-    const clean = formatTextForSpeech(text);
+    const lang = options.lang ?? "en-IN";
+    const clean = formatTextForSpeech(text, lang);
     if (!clean) return;
 
     this.stop();
 
     try {
       const synth = window.speechSynthesis;
+      const voices = synth.getVoices();
+      const matchedVoice = selectBestVoice(voices, lang);
+
+      // Never speak a non-English Indian language using an unrelated English voice!
+      if (lang !== "en-IN" && voices.length > 0 && !matchedVoice) {
+        options.onMissingVoice?.(lang);
+        return;
+      }
+
       const utterance = new SpeechSynthesisUtterance(clean);
-      const lang = options.lang ?? "en-IN";
       utterance.lang = lang;
-      // Snappy conversational speed (default 1.28x — noticeably faster & clearer than 1.0x).
+      // Snappy conversational speed (default 1.28x).
       utterance.rate = options.rate ?? 1.28;
       utterance.pitch = 1.0;
 
-      const voice = selectBestVoice(synth.getVoices(), lang);
-      if (voice) utterance.voice = voice;
+      if (matchedVoice) utterance.voice = matchedVoice;
 
       const msgId = options.messageId ?? null;
       this.activeMessageId = msgId;

@@ -1,19 +1,21 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Check, ChefHat, ClipboardCheck, Home, Receipt, Truck } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
 
 const ORDER_STAGES = [
-  { key: "PLACED", label: "Placed", icon: Receipt },
-  { key: "ACCEPTED", label: "Accepted", icon: ClipboardCheck },
-  { key: "PREPARING", label: "Preparing", icon: ChefHat },
-  { key: "OUT_FOR_DELIVERY", label: "Out for delivery", icon: Truck },
-  { key: "DELIVERED", label: "Delivered", icon: Home },
+  { key: "PLACED", labelKey: "statusPlaced" as const, icon: Receipt },
+  { key: "ACCEPTED", labelKey: "statusAccepted" as const, icon: ClipboardCheck },
+  { key: "PREPARING", labelKey: "statusPreparing" as const, icon: ChefHat },
+  { key: "OUT_FOR_DELIVERY", labelKey: "statusOutForDelivery" as const, icon: Truck },
+  { key: "DELIVERED", labelKey: "statusDelivered" as const, icon: Home },
 ] as const;
 
 export const OrderTimeline: React.FC<{ status: string; onDark?: boolean }> = ({
   status,
   onDark = false,
 }) => {
+  const { t } = useLanguage();
   const activeIdx = ORDER_STAGES.findIndex((s) => s.key === status);
   const progressPct =
     activeIdx < 0 ? 0 : Math.round((activeIdx / (ORDER_STAGES.length - 1)) * 100);
@@ -76,7 +78,7 @@ export const OrderTimeline: React.FC<{ status: string; onDark?: boolean }> = ({
                         : "text-olive-900/65"
                   }`}
                 >
-                  {stage.label}
+                  {t(stage.labelKey)}
                 </p>
               </div>
             );
@@ -120,7 +122,7 @@ export const OrderTimeline: React.FC<{ status: string; onDark?: boolean }> = ({
                         : "text-olive-900/65"
                 }`}
               >
-                {stage.label}
+                {t(stage.labelKey)}
               </span>
             </div>
           );

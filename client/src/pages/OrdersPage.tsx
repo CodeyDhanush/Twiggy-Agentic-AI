@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Clock, MapPin, Package, Radio } from "lucide-react";
 import { OrderTimeline } from "../components/OrderTimeline";
 import { Button, EmptyState, LoadingSkeleton } from "../components/ui/Primitives";
+import { useLanguage } from "../context/LanguageContext";
 import { API_BASE, api, getStoredToken } from "../lib/api";
 import type { Order } from "../types";
 
@@ -11,6 +12,23 @@ const CANCEL_FEE_PCT: Record<string, number> = {
   PLACED: 5,
   ACCEPTED: 15,
   PREPARING: 40,
+};
+
+const STATUS_KEY: Record<
+  string,
+  | "statusPlaced"
+  | "statusAccepted"
+  | "statusPreparing"
+  | "statusOutForDelivery"
+  | "statusDelivered"
+  | "statusCancelled"
+> = {
+  PLACED: "statusPlaced",
+  ACCEPTED: "statusAccepted",
+  PREPARING: "statusPreparing",
+  OUT_FOR_DELIVERY: "statusOutForDelivery",
+  DELIVERED: "statusDelivered",
+  CANCELLED: "statusCancelled",
 };
 
 function getOrderRefundPreview(order: Order) {
@@ -28,6 +46,7 @@ function getOrderRefundPreview(order: Order) {
 }
 
 export const OrdersPage: React.FC = () => {
+  const { t } = useLanguage();
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sseLive, setSseLive] = useState(false);
@@ -127,19 +146,19 @@ export const OrdersPage: React.FC = () => {
         <div className="mx-auto max-w-4xl px-4 sm:px-6 py-6 sm:py-9 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-sand">
-              Real-time status
+              {t("ordersBadge")}
             </p>
             <h1 className="mt-1 font-display text-2xl sm:text-4xl font-bold tracking-tight">
-              Live order tracking
+              {t("ordersTitle")}
             </h1>
             <p className="text-xs sm:text-sm text-cream/90 mt-1">
-              Follow every stage streamed live from the backend over SSE.
+              {t("ordersSub")}
             </p>
           </div>
           {sseLive && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-cocoa border border-gold/45 px-3.5 py-1.5 text-xs font-bold text-cream shadow-sm">
               <Radio className="h-3.5 w-3.5 animate-pulse text-gold" />
-              Live updates active
+              {t("ordersLiveActive")}
             </span>
           )}
         </div>
@@ -156,12 +175,12 @@ export const OrdersPage: React.FC = () => {
           <div className="rounded-2xl border border-caramel/40 bg-cream shadow-elevated">
             <EmptyState
               icon={<Package className="h-5 w-5" />}
-              title="No orders yet"
-              description="Once you place an order, follow every stage live from acceptance to delivery."
+              title={t("ordersEmptyTitle")}
+              description={t("ordersEmptySub")}
               action={
                 <Link to="/app">
                   <Button variant="primary" size="sm">
-                    Start an order with Genie
+                    {t("ordersStartGenie")}
                   </Button>
                 </Link>
               }
@@ -220,7 +239,7 @@ export const OrdersPage: React.FC = () => {
                               : "bg-terracotta text-cream"
                         }`}
                       >
-                        {order.status.replace(/_/g, " ")}
+                        {STATUS_KEY[order.status] ? t(STATUS_KEY[order.status]) : order.status.replace(/_/g, " ")}
                       </span>
                     </div>
                   </div>
@@ -229,15 +248,15 @@ export const OrdersPage: React.FC = () => {
                     <div className="mt-4 rounded-xl border border-gold/40 bg-sand/20 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="space-y-0.5">
                         <p className={`font-bold ${active ? "text-gold" : "text-cocoa"}`}>
-                          Refund breakdown
-                          {order.cancelled_from_status ? ` (cancelled in ${order.cancelled_from_status} stage)` : ""}
+                          {t("ordersRefundTitle")}
+                          {order.cancelled_from_status ? ` (${order.cancelled_from_status})` : ""}
                         </p>
                         <p className={active ? "text-sand/85" : "text-espresso-600"}>
-                          Cancellation fee deducted: <strong>₹{order.cancellation_fee ?? 0}</strong> ({order.cancellation_fee_pct ?? 0}%)
+                          {t("ordersFeeDeducted")}: <strong>₹{order.cancellation_fee ?? 0}</strong> ({order.cancellation_fee_pct ?? 0}%)
                         </p>
                       </div>
                       <div className={`text-right ${active ? "text-cream" : "text-cocoa"}`}>
-                        <p className="text-[10px] uppercase tracking-wider opacity-80">Refund amount</p>
+                        <p className="text-[10px] uppercase tracking-wider opacity-80">{t("ordersRefundAmount")}</p>
                         <p className="font-display text-lg font-bold tabular-nums text-gold">
                           ₹{order.refund_amount}
                         </p>
@@ -294,7 +313,7 @@ export const OrdersPage: React.FC = () => {
                               void handleCancel(order.order_id);
                             }}
                           >
-                            Cancel order
+                            {t("ordersCancelBtn")}
                           </Button>
                         </div>
                       );

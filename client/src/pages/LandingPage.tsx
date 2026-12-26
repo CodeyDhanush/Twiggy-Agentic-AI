@@ -2,8 +2,10 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, CheckCircle2, Clock, ShieldCheck, Sparkles, Star } from "lucide-react";
+import { LanguageSelector } from "../components/LanguageSelector";
 import { BrandLogo } from "../components/ui/BrandLogo";
 import { Button, FoodImage } from "../components/ui/Primitives";
+import { useLanguage } from "../context/LanguageContext";
 import { FOOD_PHOTOS } from "../lib/foodMedia";
 
 const CUISINE_SHOWCASE = [
@@ -14,21 +16,23 @@ const CUISINE_SHOWCASE = [
 ];
 
 export const LandingPage: React.FC = () => {
+  const { t } = useLanguage();
   return (
     <div className="min-h-screen bg-sand text-espresso">
       {/* Navigation: Warm Cream */}
       <header className="sticky top-0 z-30 border-b border-border bg-cream/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-8 gap-2">
           <BrandLogo showTagline />
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <LanguageSelector compact />
             <Link to="/login">
               <Button variant="ghost" size="sm">
-                Sign in
+                {t("navSignIn")}
               </Button>
             </Link>
-            <Link to="/register">
+            <Link to="/register" className="hidden sm:inline-flex">
               <Button variant="cocoa" size="sm">
-                Get started
+                {t("navGetStarted")}
               </Button>
             </Link>
           </div>
@@ -46,23 +50,22 @@ export const LandingPage: React.FC = () => {
             >
               <div className="inline-flex items-center gap-2 rounded-full bg-caramel/90 border border-gold/40 px-3.5 py-1 text-xs font-semibold text-cream">
                 <Sparkles className="h-3.5 w-3.5 text-gold" />
-                Powered by Gemini &amp; Model Context Protocol
+                {t("landingBadge")}
               </div>
 
               <h1 className="mt-6 font-display text-4xl sm:text-5xl lg:text-[58px] font-bold tracking-tight text-cream leading-[1.06]">
-                Good food starts with a{" "}
-                <span className="italic text-gold">rich conversation.</span>
+                {t("landingHeroTitle1")}{" "}
+                <span className="italic text-gold">{t("landingHeroTitleHighlight")}</span>
               </h1>
 
               <p className="mt-5 text-base text-sand/90 leading-relaxed max-w-lg">
-                Tell Twiggy Genie what you&apos;re craving across six Indian cities. It checks your
-                diet and allergens on the server, previews exact pricing, and tracks your meal live.
+                {t("landingHeroSub")}
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link to="/login">
                   <Button variant="primary" size="lg">
-                    Open Twiggy Genie
+                    {t("landingOpenGenie")}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
@@ -72,7 +75,7 @@ export const LandingPage: React.FC = () => {
                     size="lg"
                     className="bg-sand text-cocoa border-gold/40 hover:bg-cream"
                   >
-                    Create food profile
+                    {t("landingCreateProfile")}
                   </Button>
                 </Link>
               </div>
@@ -137,15 +140,15 @@ export const LandingPage: React.FC = () => {
         <div className="mx-auto max-w-6xl px-5 sm:px-8 grid grid-cols-3 gap-6 text-center">
           <div>
             <p className="font-display text-3xl sm:text-4xl font-bold text-gold tabular-nums">120</p>
-            <p className="text-xs sm:text-sm font-medium text-cream/90 mt-1">Verified Indian kitchens</p>
+            <p className="text-xs sm:text-sm font-medium text-cream/90 mt-1">{t("landingStatsKitchens")}</p>
           </div>
           <div className="border-x border-cream/20">
             <p className="font-display text-3xl sm:text-4xl font-bold text-gold tabular-nums">3,000</p>
-            <p className="text-xs sm:text-sm font-medium text-cream/90 mt-1">Indexed dishes &amp; tags</p>
+            <p className="text-xs sm:text-sm font-medium text-cream/90 mt-1">{t("landingStatsDishes")}</p>
           </div>
           <div>
             <p className="font-display text-3xl sm:text-4xl font-bold text-gold">8 tools</p>
-            <p className="text-xs sm:text-sm font-medium text-cream/90 mt-1">Streamable HTTP MCP</p>
+            <p className="text-xs sm:text-sm font-medium text-cream/90 mt-1">{t("landingStatsTools")}</p>
           </div>
         </div>
       </section>
@@ -156,17 +159,17 @@ export const LandingPage: React.FC = () => {
           <div className="flex flex-wrap items-end justify-between gap-4 mb-9">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-caramel">
-                Regional collections
+                {t("landingExploreHeading")}
               </p>
               <h2 className="mt-1.5 font-display text-3xl sm:text-4xl font-bold text-cocoa">
-                Discover flavours worth craving
+                {t("landingExploreSub")}
               </h2>
             </div>
             <Link
               to="/login"
               className="rounded-lg bg-cocoa px-4 py-2 text-xs font-semibold text-cream hover:bg-terracotta transition shadow-surface"
             >
-              Browse all cuisines →
+              {t("landingBrowseAll")}
             </Link>
           </div>
 

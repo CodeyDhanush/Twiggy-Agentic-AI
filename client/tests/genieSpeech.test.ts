@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { buildFollowUp, buildSpokenReply, formatTextForSpeech, formatTrackOrderForSpeech } from "../src/lib/genieSpeech";
+import {
+  buildFollowUp,
+  buildSpokenReply,
+  formatTextForSpeech,
+  formatTrackOrderForSpeech,
+  selectBestVoice,
+} from "../src/lib/genieSpeech";
+import { INDIAN_LANGUAGES } from "../src/i18n/languages";
+import { translate } from "../src/i18n/translations";
 import type { ToolTrace } from "../src/types";
 
 describe("genieSpeech — natural voice replies & proactive follow-up questions", () => {
@@ -98,5 +106,70 @@ describe("genieSpeech — natural voice replies & proactive follow-up questions"
     expect(spoken).toContain("Delivered to: MG Road.");
     expect(spoken).not.toContain("Delivery time:");
     expect(spoken).toContain("Enjoy your meal.");
+  });
+
+  it("supports all 9 strictly Indian languages with non-empty localized track_order speech", () => {
+    expect(INDIAN_LANGUAGES.map((l) => l.code)).toEqual([
+      "en-IN",
+      "hi-IN",
+      "ta-IN",
+      "te-IN",
+      "ml-IN",
+      "kn-IN",
+      "bn-IN",
+      "mr-IN",
+      "gu-IN",
+    ]);
+
+    const trace: ToolTrace = {
+      tool: "track_order",
+      args: {},
+      result: {
+        status: "PLACED",
+        restaurant: { name: "Spice Garden" },
+        items: [{ name: "Biryani", quantity: 1 }],
+        total: 240,
+        eta_minutes: 25,
+        delivery_address: "MG Road",
+      },
+    };
+
+    for (const lang of ["hi-IN", "ta-IN", "te-IN"] as const) {
+      const spoken = formatTrackOrderForSpeech([trace], lang)!;
+      expect(spoken).toContain(translate(lang, "trackIntro"));
+      expect(spoken).toContain(translate(lang, "trackClosePlaced"));
+      expect(spoken).not.toContain("Here is the current status of your latest order.");
+    }
+  });
+
+  it("localizes follow-up questions in Tamil, Telugu, and Hindi", () => {
+    const placeTrace: ToolTrace = { tool: "place_order", args: {}, result: { order_id: "ORD-1", status: "PLACED" } };
+    expect(buildFollowUp([placeTrace], "Done", [], "ta-IN").displayQuestion).toBe(
+      translate("ta-IN", "fuPlacedQuestion")
+    );
+    expect(buildFollowUp([placeTrace], "Done", [], "te-IN").displayQuestion).toBe(
+      translate("te-IN", "fuPlacedQuestion")
+    );
+    expect(buildFollowUp([placeTrace], "Done", [], "hi-IN").displayQuestion).toBe(
+      translate("hi-IN", "fuPlacedQuestion")
+    );
+  });
+
+  it("NEVER falls back to an English voice when a regional Indian language is selected", () => {
+    const englishOnlyVoices = [
+      { name: "Google US English", lang: "en-US", localService: false },
+      { name: "Microsoft Heera - English (India)", lang: "en-IN", localService: true },
+    ] as SpeechSynthesisVoice[];
+
+    expect(selectBestVoice(englishOnlyVoices, "ta-IN")).toBeNull();
+    expect(selectBestVoice(englishOnlyVoices, "te-IN")).toBeNull();
+    expect(selectBestVoice(englishOnlyVoices, "hi-IN")).toBeNull();
+    expect(selectBestVoice(englishOnlyVoices, "en-IN")?.lang).toBe("en-IN");
+
+    const withTamil = [
+      ...englishOnlyVoices,
+      { name: "Microsoft Valluvar - Tamil (India)", lang: "ta-IN", localService: true },
+    ] as SpeechSynthesisVoice[];
+    expect(selectBestVoice(withTamil, "ta-IN")?.lang).toBe("ta-IN");
   });
 });

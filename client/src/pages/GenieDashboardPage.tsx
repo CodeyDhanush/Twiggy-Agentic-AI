@@ -31,19 +31,20 @@ import { DietBadge } from "../components/DietBadge";
 import { ToolTraceCard } from "../components/ToolTraceCard";
 import { FoodImage, ToastNotification } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { useVoiceOrdering } from "../hooks/useVoiceOrdering";
+import { INDIAN_LANGUAGES } from "../i18n/languages";
 import { api, streamGenieChat } from "../lib/api";
 import { extractMessageDishes, type InlineDishRec } from "../lib/extractMessageDishes";
 import { assignUniqueDishPhotos, getDishPhoto } from "../lib/foodMedia";
 import { buildFollowUp, buildSpokenReply, GenieSpeaker, type SpeakerState } from "../lib/genieSpeech";
-import { VOICE_LANGUAGES, type VoiceLanguage } from "../lib/voiceSession";
 import type { ChatMessage, ConversationSummary, ToolTrace } from "../types";
 
 const PROMPT_CARDS = [
   {
     icon: Flame,
-    title: "Spicy food under ₹300",
-    subtitle: "Bold flavours within your budget",
+    titleKey: "promptSpicyTitle" as const,
+    subtitleKey: "promptSpicySub" as const,
     prompt: "Find spicy vegetarian food under ₹300",
     cardCls: "bg-terracotta text-cream border-terracotta-700/40",
     iconCls: "bg-cream/20 text-gold",
@@ -51,8 +52,8 @@ const PROMPT_CARDS = [
   },
   {
     icon: Leaf,
-    title: "Light Jain lunch",
-    subtitle: "Strictly Jain-friendly options nearby",
+    titleKey: "promptJainTitle" as const,
+    subtitleKey: "promptJainSub" as const,
     prompt: "Find a light Jain lunch near me",
     cardCls: "bg-olive text-cream border-olive-800/40",
     iconCls: "bg-cream/20 text-sand",
@@ -60,8 +61,8 @@ const PROMPT_CARDS = [
   },
   {
     icon: UtensilsCrossed,
-    title: "Best biryani nearby",
-    subtitle: "Top-rated kitchens delivering now",
+    titleKey: "promptBiryaniTitle" as const,
+    subtitleKey: "promptBiryaniSub" as const,
     prompt: "Show top rated biryani options near me",
     cardCls: "bg-caramel text-cream border-caramel-800/40",
     iconCls: "bg-cream/20 text-gold",
@@ -69,8 +70,8 @@ const PROMPT_CARDS = [
   },
   {
     icon: Salad,
-    title: "Healthy dinner options",
-    subtitle: "Fresh, lighter bowls & meals",
+    titleKey: "promptHealthyTitle" as const,
+    subtitleKey: "promptHealthySub" as const,
     prompt: "Suggest something healthy for dinner",
     cardCls: "bg-sand border border-caramel/40 text-espresso",
     iconCls: "bg-cocoa text-gold",
@@ -118,6 +119,7 @@ function renderFormattedText(text: string): React.ReactNode {
 
 export const GenieDashboardPage: React.FC = () => {
   const { user, setCart } = useAuth();
+  const { language, meta, setLanguage, t } = useLanguage();
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [historyQuery, setHistoryQuery] = useState("");
   const [activeConvId, setActiveConvId] = useState<string | undefined>(undefined);
@@ -144,7 +146,12 @@ export const GenieDashboardPage: React.FC = () => {
   });
   const voiceReplyRef = useRef(voiceReplyEnabled);
   voiceReplyRef.current = voiceReplyEnabled;
-  const voiceLangRef = useRef<VoiceLanguage>("en-IN");
+  const languageRef = useRef(language);
+  languageRef.current = language;
+  const metaRef = useRef(meta);
+  metaRef.current = meta;
+  const tRef = useRef(t);
+  tRef.current = t;
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const sendingRef = useRef(false);
@@ -294,7 +301,7 @@ export const GenieDashboardPage: React.FC = () => {
 
     try {
       await streamGenieChat(
-        { message: trimmed, conversation_id: activeConvId },
+        { message: trimmed, conversation_id: activeConvId, language },
         {
           onMeta: (meta) => {
             setActiveConvId(meta.conversationId);
@@ -337,14 +344,25 @@ export const GenieDashboardPage: React.FC = () => {
             setAgentMode(done.agentMode);
             void loadConversations();
 
-            // Speak concise structured reply (faster 1.28x pace) when Voice Reply is ON.
+            // Speak concise structured reply (faster 1.28x pace) strictly in selected Indian language when Voice Reply is ON.
             if (voiceReplyRef.current && (streamedText.trim() || streamedTools.length > 0)) {
+              const lang = languageRef.current;
               const dishes = extractMessageDishes(streamedTools, streamedText);
-              const followUp = buildFollowUp(streamedTools, streamedText, dishes);
-              const toSpeak = buildSpokenReply(streamedTools, streamedText, followUp.spokenQuestion);
+              const followUp = buildFollowUp(streamedTools, streamedText, dishes, lang);
+              const toSpeak = buildSpokenReply(
+                streamedTools,
+                streamedText,
+                followUp.spokenQuestion,
+                lang
+              );
               speakerRef.current?.speak(toSpeak, {
                 messageId: assistantMsgId,
-                lang: voiceLangRef.current,
+                lang,
+                onMissingVoice: () => {
+                  showToast(
+                    tRef.current("genieVoiceMissingHint", { lang: metaRef.current.nativeName })
+                  );
+                },
               });
             }
           },
@@ -367,7 +385,7 @@ export const GenieDashboardPage: React.FC = () => {
       setSending(false);
       voiceMarkIdleRef.current();
     }
-  }, [activeConvId, input, loadConversations, setCart]);
+  }, [activeConvId, input, language, loadConversations, setCart]);
 
   const handleVoiceFinalTranscript = useCallback(
     (transcript: string, sessionId: number) => {
@@ -382,20 +400,24 @@ export const GenieDashboardPage: React.FC = () => {
       // Dictation-first UX: NEVER auto-submit when voice stops!
       // Place the complete transcript into the input box so the user can review/edit and press Enter.
       setInput(combined);
-      showToast("Voice captured — press Enter or click Send");
+      showToast(tRef.current("genieVoiceCaptured"));
       requestAnimationFrame(() => inputRef.current?.focus());
     },
     []
   );
 
   const voice = useVoiceOrdering({
-    language: "en-IN",
+    language,
     continuous: true,
     autoSubmit: false,
     onFinalTranscript: handleVoiceFinalTranscript,
   });
   voiceMarkIdleRef.current = voice.markIdle;
-  voiceLangRef.current = voice.language;
+
+  // Keep speech recognition language synchronized with the global Indian language selector.
+  useEffect(() => {
+    voice.setLanguage(language);
+  }, [language, voice.setLanguage]);
 
   const handleMicClick = () => {
     if (voice.status === "listening" || voice.status === "requesting_permission") {
@@ -437,7 +459,7 @@ export const GenieDashboardPage: React.FC = () => {
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-terracotta py-2.5 text-xs font-bold text-cream hover:bg-terracotta-600 shadow-surface transition"
         >
           <MessageSquarePlus className="h-4 w-4 text-gold" />
-          New conversation
+          {t("genieNewChat")}
         </button>
 
         <div className="relative">
@@ -446,7 +468,7 @@ export const GenieDashboardPage: React.FC = () => {
             type="text"
             value={historyQuery}
             onChange={(e) => setHistoryQuery(e.target.value)}
-            placeholder="Search conversations..."
+            placeholder={t("genieSearchChats")}
             className="w-full h-9 rounded-lg border border-caramel/35 bg-cocoa-950/60 pl-8 pr-3 text-xs text-cream placeholder:text-sand/55 focus:border-gold focus:outline-none"
           />
         </div>
@@ -454,11 +476,11 @@ export const GenieDashboardPage: React.FC = () => {
 
       <div className="flex-1 overflow-y-auto scrollbar-dark p-2.5 space-y-1">
         <p className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gold/85">
-          Recent conversations
+          {t("genieRecentChats")}
         </p>
         {filteredConversations.length === 0 ? (
           <p className="px-2.5 py-3 text-xs text-sand/65">
-            {historyQuery ? "No matching chats." : "Your conversations will appear here."}
+            {historyQuery ? "No matching chats." : t("genieNoChats")}
           </p>
         ) : (
           filteredConversations.map((c) => {
@@ -552,7 +574,7 @@ export const GenieDashboardPage: React.FC = () => {
             >
               <div className="flex items-center justify-between px-4 py-3 bg-cocoa border-b border-caramel/40">
                 <span className="text-xs font-bold uppercase tracking-wider text-gold">
-                  Conversations
+                  {t("genieChats")}
                 </span>
                 <button
                   type="button"
@@ -622,7 +644,7 @@ export const GenieDashboardPage: React.FC = () => {
                   <span className="w-0.5 h-3 bg-cream animate-pulse [animation-delay:0.15s]" />
                   <span className="w-0.5 h-1.5 bg-gold animate-pulse [animation-delay:0.3s]" />
                 </span>
-                <span className="hidden sm:inline">Stop</span>
+                <span className="hidden sm:inline">{t("genieSpeakingStop")}</span>
               </button>
             )}
 
@@ -630,9 +652,9 @@ export const GenieDashboardPage: React.FC = () => {
               <button
                 type="button"
                 onClick={toggleVoiceReply}
-                aria-label={voiceReplyEnabled ? "Mute Genie voice replies" : "Enable Genie voice replies"}
+                aria-label={voiceReplyEnabled ? t("genieMuted") : t("genieVoiceOn")}
                 aria-pressed={voiceReplyEnabled}
-                title={voiceReplyEnabled ? "Voice replies ON (click to mute)" : "Voice replies muted (click to turn on)"}
+                title={voiceReplyEnabled ? t("genieVoiceOn") : t("genieMuted")}
                 className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2 sm:px-2.5 text-xs font-semibold transition ${
                   voiceReplyEnabled
                     ? "bg-cocoa border-gold/45 text-cream hover:bg-cocoa-700"
@@ -644,18 +666,18 @@ export const GenieDashboardPage: React.FC = () => {
                 ) : (
                   <VolumeX className="h-3.5 w-3.5" />
                 )}
-                <span className="hidden sm:inline">{voiceReplyEnabled ? "Voice on" : "Muted"}</span>
+                <span className="hidden sm:inline">{voiceReplyEnabled ? t("genieVoiceOn") : t("genieMuted")}</span>
               </button>
             )}
 
             <Link
               to="/discover"
-              aria-label="Explore kitchens"
-              title="Explore kitchens"
+              aria-label={t("genieExploreKitchens")}
+              title={t("genieExploreKitchens")}
               className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-olive px-2 sm:px-3 text-xs font-semibold text-cream hover:bg-olive-700 transition shadow-sm"
             >
               <Compass className="h-3.5 w-3.5 sm:hidden" />
-              <span className="hidden sm:inline">Explore kitchens</span>
+              <span className="hidden sm:inline">{t("genieExploreKitchens")}</span>
             </Link>
           </div>
         </div>
@@ -674,11 +696,11 @@ export const GenieDashboardPage: React.FC = () => {
                     <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
                   </div>
                   <h2 className="genie-welcome-title font-display text-xl sm:text-3xl font-bold tracking-tight leading-tight">
-                    Your cravings. Your choices.{" "}
-                    <span className="italic text-gold">Your Genie.</span>
+                    {t("genieWelcome1")}{" "}
+                    <span className="italic text-gold">{t("genieWelcomeHighlight")}</span>
                   </h2>
                   <p className="genie-welcome-subtitle mt-1.5 sm:mt-2.5 text-xs sm:text-sm text-sand/90 leading-relaxed max-w-md mx-auto">
-                    Tell us what you&apos;re hungry for. Let Genie find the perfect meal.
+                    {t("genieWelcomeSub")}
                   </p>
                 </div>
 
@@ -688,7 +710,7 @@ export const GenieDashboardPage: React.FC = () => {
                     const Icon = card.icon;
                     return (
                       <motion.button
-                        key={card.title}
+                        key={card.titleKey}
                         whileHover={{ y: -2 }}
                         whileTap={{ scale: 0.98 }}
                         type="button"
@@ -702,10 +724,10 @@ export const GenieDashboardPage: React.FC = () => {
                         </div>
                         <div className="min-w-0">
                           <p className="genie-prompt-title font-heading text-xs sm:text-sm font-bold leading-snug">
-                            {card.title}
+                            {t(card.titleKey)}
                           </p>
                           <p className={`hidden sm:block text-xs mt-0.5 ${card.subCls}`}>
-                            {card.subtitle}
+                            {t(card.subtitleKey)}
                           </p>
                         </div>
                       </motion.button>
@@ -723,7 +745,7 @@ export const GenieDashboardPage: React.FC = () => {
                 const uniquePhotos = recs.length > 0 ? assignUniqueDishPhotos(recs) : null;
                 const followUp =
                   isLatestAssistant && m.content && !sending
-                    ? buildFollowUp(m.toolCalls, m.content, recs)
+                    ? buildFollowUp(m.toolCalls, m.content, recs, language)
                     : null;
                 const isThisSpeaking = speakerState.isSpeaking && speakerState.activeMessageId === m.id;
                 return (
@@ -775,11 +797,17 @@ export const GenieDashboardPage: React.FC = () => {
                                         const textToRead = buildSpokenReply(
                                           m.toolCalls,
                                           m.content,
-                                          followUp?.spokenQuestion ?? null
+                                          followUp?.spokenQuestion ?? null,
+                                          language
                                         );
                                         speakerRef.current?.speak(textToRead, {
                                           messageId: m.id,
-                                          lang: voice.language,
+                                          lang: language,
+                                          onMissingVoice: () => {
+                                            showToast(
+                                              t("genieVoiceMissingHint", { lang: meta.nativeName })
+                                            );
+                                          },
                                         });
                                       }
                                     }}
@@ -792,12 +820,12 @@ export const GenieDashboardPage: React.FC = () => {
                                     {isThisSpeaking ? (
                                       <>
                                         <Square className="h-2.5 w-2.5 fill-current" />
-                                        Stop speaking
+                                        {t("genieStopSpeaking")}
                                       </>
                                     ) : (
                                       <>
                                         <Volume2 className="h-3 w-3" />
-                                        Listen
+                                        {t("genieListen")}
                                       </>
                                     )}
                                   </button>
@@ -884,7 +912,7 @@ export const GenieDashboardPage: React.FC = () => {
                                         className="inline-flex items-center gap-1 rounded-lg bg-terracotta px-2.5 py-1 text-[11px] font-bold text-cream hover:bg-terracotta-600 disabled:opacity-50 transition"
                                       >
                                         <Plus className="h-3 w-3" />
-                                        {addingDishId === dish.id ? "..." : "Add"}
+                                        {addingDishId === dish.id ? "..." : t("menuAdd")}
                                       </button>
                                     ) : (
                                       <span className="rounded-md bg-cocoa px-2 py-0.5 text-[10px] font-bold text-gold tabular-nums">
@@ -969,15 +997,15 @@ export const GenieDashboardPage: React.FC = () => {
 
                   <div className="min-w-0 flex-1">
                     {voice.status === "requesting_permission" && (
-                      <p className="font-semibold text-cocoa">Requesting microphone access...</p>
+                      <p className="font-semibold text-cocoa">{t("genieRequestingMic")}</p>
                     )}
                     {voice.status === "listening" && (
                       <>
                         <p className="font-bold text-gold leading-tight">
-                          Listening... <span className="font-normal text-sand/85">({voice.language})</span>
+                          {t("genieListening")} <span className="font-normal text-sand/85">({meta.nativeName})</span>
                         </p>
                         <p className="mt-0.5 text-[11px] text-sand/85 leading-snug">
-                          Speak freely — click <strong className="text-cream">Stop</strong> when done, then review &amp; press <strong className="text-cream">Enter</strong> to send.
+                          {t("genieListeningHint")}
                         </p>
                       </>
                     )}
@@ -1006,7 +1034,7 @@ export const GenieDashboardPage: React.FC = () => {
                         className="inline-flex items-center gap-1 rounded-lg bg-terracotta px-2.5 py-1.5 text-[11px] font-bold text-cream hover:bg-terracotta-600 transition"
                       >
                         <Square className="h-3 w-3 fill-current" />
-                        Stop
+                        {t("genieStop")}
                       </button>
                       <button
                         type="button"
@@ -1014,7 +1042,7 @@ export const GenieDashboardPage: React.FC = () => {
                           voiceBaseInputRef.current = "";
                           voice.cancel();
                         }}
-                        aria-label="Cancel voice recording"
+                        aria-label={t("genieCancel")}
                         className="inline-flex items-center justify-center rounded-lg bg-espresso/60 p-1.5 text-sand hover:bg-espresso hover:text-cream transition"
                       >
                         <X className="h-3.5 w-3.5" />
@@ -1027,7 +1055,7 @@ export const GenieDashboardPage: React.FC = () => {
                       onClick={voice.cancel}
                       className="rounded-lg border border-caramel/35 bg-sand-light px-2.5 py-1 text-[11px] font-semibold text-cocoa hover:bg-sand transition"
                     >
-                      Cancel
+                      {t("genieCancel")}
                     </button>
                   )}
                   {voice.status === "error" && (
@@ -1042,7 +1070,7 @@ export const GenieDashboardPage: React.FC = () => {
                           className="inline-flex items-center gap-1 rounded-lg bg-[#8E2A1E] px-2.5 py-1 text-[11px] font-bold text-cream hover:bg-[#7D241C] transition"
                         >
                           <RotateCcw className="h-3 w-3" />
-                          Retry
+                          {t("genieRetry")}
                         </button>
                       )}
                       <button
@@ -1109,8 +1137,8 @@ export const GenieDashboardPage: React.FC = () => {
               onChange={(e) => setInput(e.target.value)}
               placeholder={
                 voice.status === "listening"
-                  ? "Speak now — your words will appear here..."
-                  : 'Ask Genie: "Spicy veg under ₹300", "make it two", "track my order"...'
+                  ? t("genieListening")
+                  : t("genieComposerPlaceholder")
               }
               className="flex-1 min-w-0 bg-transparent px-1 text-sm text-espresso placeholder:text-espresso-500/75 focus:outline-none"
             />
@@ -1118,17 +1146,18 @@ export const GenieDashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                const idx = VOICE_LANGUAGES.findIndex((l) => l.code === voice.language);
-                const next = VOICE_LANGUAGES[(idx + 1) % VOICE_LANGUAGES.length];
-                voice.setLanguage(next.code as VoiceLanguage);
-                showToast(`Voice language: ${next.label}`);
+                const idx = INDIAN_LANGUAGES.findIndex((l) => l.code === language);
+                const next = INDIAN_LANGUAGES[(idx + 1) % INDIAN_LANGUAGES.length];
+                setLanguage(next.code);
+                voice.setLanguage(next.code);
+                showToast(`${next.nativeName} (${next.englishName})`);
               }}
               disabled={voice.status === "listening" || voice.status === "requesting_permission"}
-              title={`Voice language: ${VOICE_LANGUAGES.find((l) => l.code === voice.language)?.label ?? voice.language} (click to switch)`}
-              aria-label="Switch voice recognition language"
-              className="inline-flex h-8 shrink-0 items-center rounded-lg border border-caramel/30 bg-sand-light px-1.5 sm:px-2 text-[9px] sm:text-[10px] font-bold text-cocoa hover:bg-sand disabled:opacity-50 transition"
+              title={`${meta.nativeName} (${meta.englishName})`}
+              aria-label="Switch Indian language"
+              className="inline-flex h-8 shrink-0 items-center rounded-lg border border-caramel/30 bg-sand-light px-1.5 sm:px-2 text-[10px] font-bold text-cocoa hover:bg-sand disabled:opacity-50 transition"
             >
-              {VOICE_LANGUAGES.find((l) => l.code === voice.language)?.short ?? "EN-IN"}
+              {meta.short}
             </button>
 
             <button

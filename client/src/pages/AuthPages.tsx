@@ -3,10 +3,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
+import { LanguageSelector } from "../components/LanguageSelector";
 import { TurnstileWidget } from "../components/TurnstileWidget";
 import { BrandLogo } from "../components/ui/BrandLogo";
 import { Button, FoodImage, Input, Select } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { api } from "../lib/api";
 import { FOOD_PHOTOS } from "../lib/foodMedia";
 
@@ -117,6 +119,7 @@ const AuthVisualPanel: React.FC<{ headline: string; description: string }> = ({
 
 export const LoginPage: React.FC = () => {
   const { login, loginWithGoogle, loginAsEval } = useAuth();
+  const { t } = useLanguage();
   const authConfig = useAuthConfig();
   const navigate = useNavigate();
   const [email, setEmail] = useState("demo@twiggy.ai");
@@ -192,15 +195,20 @@ export const LoginPage: React.FC = () => {
           transition={{ duration: 0.35 }}
           className="w-full max-w-md rounded-2xl border border-caramel/40 bg-cream p-5 sm:p-9 shadow-elevated overflow-hidden"
         >
-          <div className="lg:hidden mb-6">
-            <Link to="/">
-              <BrandLogo showTagline />
-            </Link>
+          <div className="flex items-center justify-between gap-2 mb-5">
+            <div className="lg:hidden">
+              <Link to="/">
+                <BrandLogo showTagline />
+              </Link>
+            </div>
+            <div className="ml-auto">
+              <LanguageSelector compact />
+            </div>
           </div>
 
-          <h1 className="font-display text-3xl font-bold text-cocoa">Sign in</h1>
+          <h1 className="font-display text-3xl font-bold text-cocoa">{t("authSignInTitle")}</h1>
           <p className="text-sm text-espresso-600 mt-1">
-            Enter your account details to continue ordering.
+            {t("authSignInSub")}
           </p>
 
           {error && (
@@ -266,7 +274,7 @@ export const LoginPage: React.FC = () => {
 
           <div className="mt-6 pt-5 border-t border-caramel/25">
             <p className="text-[11px] font-bold uppercase tracking-wider text-caramel mb-2.5">
-              Quick evaluator profiles
+              {t("authQuickEval")}
             </p>
             <div className="grid grid-cols-2 gap-2.5">
               <Button
@@ -291,9 +299,9 @@ export const LoginPage: React.FC = () => {
           </div>
 
           <p className="mt-6 text-center text-xs text-espresso-600">
-            New to Twiggy Genie?{" "}
+            {t("authNewUser")}{" "}
             <Link to="/register" className="font-bold text-cocoa hover:text-terracotta underline">
-              Create an account
+              {t("authCreateTitle")}
             </Link>
           </p>
         </motion.div>
@@ -304,6 +312,7 @@ export const LoginPage: React.FC = () => {
 
 export const RegisterPage: React.FC = () => {
   const { register, loginWithGoogle } = useAuth();
+  const { t } = useLanguage();
   const authConfig = useAuthConfig();
   const navigate = useNavigate();
   const [name, setName] = useState("");
@@ -393,15 +402,20 @@ export const RegisterPage: React.FC = () => {
           transition={{ duration: 0.35 }}
           className="w-full max-w-xl rounded-2xl border border-caramel/40 bg-cream p-5 sm:p-9 shadow-elevated overflow-hidden"
         >
-          <div className="lg:hidden mb-5">
-            <Link to="/">
-              <BrandLogo showTagline />
-            </Link>
+          <div className="flex items-center justify-between gap-2 mb-5">
+            <div className="lg:hidden">
+              <Link to="/">
+                <BrandLogo showTagline />
+              </Link>
+            </div>
+            <div className="ml-auto">
+              <LanguageSelector compact />
+            </div>
           </div>
 
-          <h1 className="font-display text-3xl font-bold text-cocoa">Create account</h1>
+          <h1 className="font-display text-3xl font-bold text-cocoa">{t("authCreateTitle")}</h1>
           <p className="text-sm text-espresso-600 mt-1">
-            Set up your food profile to get started.
+            {t("authCreateSub")}
           </p>
 
           {error && (
@@ -563,9 +577,9 @@ export const RegisterPage: React.FC = () => {
           )}
 
           <p className="mt-5 text-center text-xs text-espresso-600">
-            Already have an account?{" "}
+            {t("authHaveAccount")}{" "}
             <Link to="/login" className="font-bold text-cocoa hover:text-terracotta underline">
-              Sign in
+              {t("navSignIn")}
             </Link>
           </p>
         </motion.div>

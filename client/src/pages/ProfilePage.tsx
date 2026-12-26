@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Save, Share2, ShieldCheck, Sparkles } from "lucide-react";
 import { Button, Input, Select, ToastNotification } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { api } from "../lib/api";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
@@ -26,6 +27,7 @@ const ALLERGENS = [
 
 export const ProfilePage: React.FC = () => {
   const { user, preferences, refreshUser } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [name, setName] = useState(user?.name ?? "");
   const [city, setCity] = useState(user?.city ?? "Bengaluru");
@@ -53,7 +55,7 @@ export const ProfilePage: React.FC = () => {
         defaultBudget: Number(budget) || 500,
       });
       await refreshUser();
-      setToast({ msg: "Profile preferences saved", tone: "success" });
+      setToast({ msg: t("profileSaved"), tone: "success" });
     } catch (err) {
       setToast({ msg: err instanceof Error ? err.message : "Failed to save profile.", tone: "error" });
     } finally {
@@ -76,13 +78,13 @@ export const ProfilePage: React.FC = () => {
         <div className="mx-auto max-w-4xl px-4 sm:px-6 py-6 sm:py-10 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-gold">
-              Personal dining profile
+              {t("profileBadge")}
             </p>
             <h1 className="mt-1 font-display text-2xl sm:text-4xl font-bold tracking-tight">
-              {user?.name ?? "Your profile"}
+              {user?.name ?? t("navProfile")}
             </h1>
             <p className="text-xs sm:text-sm text-sand/90 mt-1">
-              Changes apply instantly across Genie chat, restaurant discovery, and order guardrails.
+              {t("profileSub")}
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-caramel px-3.5 py-1.5 text-xs font-bold text-cream border border-gold/35">
@@ -98,13 +100,13 @@ export const ProfilePage: React.FC = () => {
             <div className="grid sm:grid-cols-2 gap-4">
               <Input
                 id="prof-name"
-                label="Full name"
+                label={t("profileFullName")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
               <Select
                 id="prof-city"
-                label="City"
+                label={t("profileCity")}
                 value={city}
                 onChange={setCity}
                 options={CITIES.map((c) => ({ value: c, label: c }))}
@@ -114,13 +116,13 @@ export const ProfilePage: React.FC = () => {
             <div className="grid sm:grid-cols-[1.5fr_1fr] gap-4">
               <Input
                 id="prof-address"
-                label="Delivery address"
+                label={t("profileAddress")}
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
               />
               <Input
                 id="prof-budget"
-                label="Default budget (₹)"
+                label={t("profileBudget")}
                 type="number"
                 min={50}
                 max={50000}
@@ -130,7 +132,7 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-semibold text-cocoa">Dietary preference</label>
+              <label className="block text-xs font-semibold text-cocoa">{t("profileDiet")}</label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {DIET_OPTIONS.map((opt) => (
                   <button
@@ -157,7 +159,7 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-semibold text-cocoa">Blocked allergens</label>
+              <label className="block text-xs font-semibold text-cocoa">{t("profileAllergens")}</label>
               <div className="flex flex-wrap gap-1.5">
                 {ALLERGENS.map((a) => (
                   <button
@@ -177,7 +179,7 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             <Button type="submit" variant="primary" size="lg" loading={saving}>
-              <Save className="h-4 w-4" /> Save preferences
+              <Save className="h-4 w-4" /> {t("profileSave")}
             </Button>
           </form>
         </div>
@@ -186,7 +188,7 @@ export const ProfilePage: React.FC = () => {
           <div className="rounded-2xl texture-olive text-cream p-6 shadow-elevated border border-olive-800/35">
             <h2 className="font-display text-lg font-bold flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-gold" />
-              Preference memory
+              {t("profileMemoryTitle")}
             </h2>
             {preferences && preferences.totalOrders > 0 ? (
               <div className="mt-3 space-y-1.5 text-xs text-cream/90">
@@ -197,7 +199,7 @@ export const ProfilePage: React.FC = () => {
               </div>
             ) : (
               <p className="mt-2 text-xs text-cream/90 leading-relaxed">
-                Place an order to let Genie learn your cuisine and spice preferences automatically.
+                {t("profileMemoryEmpty")}
               </p>
             )}
           </div>
@@ -206,14 +208,14 @@ export const ProfilePage: React.FC = () => {
             <div>
               <h2 className="font-display text-lg font-bold flex items-center gap-2">
                 <Share2 className="h-4 w-4 text-gold" />
-                Group ordering
+                {t("profileGroupTitle")}
               </h2>
               <p className="mt-2 text-xs text-cream/90 leading-relaxed">
-                Generate a shareable link so friends or colleagues can add their own dishes together.
+                {t("profileGroupSub")}
               </p>
             </div>
             <Button variant="cocoa" className="mt-5 w-full" onClick={() => void startGroupOrder()}>
-              Create shareable group link
+              {t("profileCreateGroup")}
             </Button>
           </div>
         </div>

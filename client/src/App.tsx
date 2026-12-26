@@ -3,6 +3,7 @@ import { MotionConfig } from "framer-motion";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/Layout";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { LanguageProvider } from "./context/LanguageContext";
 import { LoginPage, RegisterPage } from "./pages/AuthPages";
 import { CartPage } from "./pages/CartPage";
 import { ConfirmOrderPage } from "./pages/ConfirmOrderPage";
@@ -30,6 +31,7 @@ const Protected: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
+      <LanguageProvider>
       <AuthProvider>
         <BrowserRouter>
           <Routes>
@@ -97,6 +99,7 @@ export function App() {
           </Routes>
         </BrowserRouter>
       </AuthProvider>
+      </LanguageProvider>
     </MotionConfig>
   );
 }

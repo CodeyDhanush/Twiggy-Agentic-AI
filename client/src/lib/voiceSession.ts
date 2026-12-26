@@ -13,6 +13,8 @@
  *   and `autoSubmit: true` (transitions to `processing`).
  */
 
+import { INDIAN_LANGUAGES, type IndianLanguageCode } from "../i18n/languages";
+
 export type VoiceStatus =
   | "idle"
   | "requesting_permission"
@@ -20,13 +22,14 @@ export type VoiceStatus =
   | "processing"
   | "error";
 
-export type VoiceLanguage = "en-IN" | "en-US" | "hi-IN";
+export type VoiceLanguage = IndianLanguageCode;
 
-export const VOICE_LANGUAGES: ReadonlyArray<{ code: VoiceLanguage; label: string; short: string }> = [
-  { code: "en-IN", label: "Indian English", short: "EN-IN" },
-  { code: "en-US", label: "English (US)", short: "EN-US" },
-  { code: "hi-IN", label: "Hindi / Hinglish", short: "HI-IN" },
-];
+export const VOICE_LANGUAGES: ReadonlyArray<{ code: VoiceLanguage; label: string; short: string }> =
+  INDIAN_LANGUAGES.map((l) => ({
+    code: l.code,
+    label: l.nativeName,
+    short: l.short,
+  }));
 
 export interface VoiceSnapshot {
   status: VoiceStatus;

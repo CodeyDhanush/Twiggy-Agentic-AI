@@ -10,6 +10,7 @@ chatRouter.use(requireAuth);
 const chatSchema = z.object({
   message: z.string().min(1).max(2000),
   conversation_id: z.string().optional(),
+  language: z.string().max(16).optional(),
   stream: z.boolean().optional().default(true),
 });
 
@@ -23,6 +24,7 @@ chatRouter.post("/", async (req, res, next) => {
         bearerToken: req.bearerToken!,
         message: body.message,
         conversationId: body.conversation_id,
+        language: body.language,
       });
       res.json(result);
       return;
@@ -43,6 +45,7 @@ chatRouter.post("/", async (req, res, next) => {
         bearerToken: req.bearerToken!,
         message: body.message,
         conversationId: body.conversation_id,
+        language: body.language,
         onEvent: (ev) => {
           writeEvent(ev.type, ev.data);
         },

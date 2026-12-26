@@ -1,6 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Clock, Flame, Minus, Plus, ShieldAlert, Star } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
 import { getDishPhoto } from "../lib/foodMedia";
 import type { DishSummary } from "../types";
 import { DietBadge } from "./DietBadge";
@@ -21,6 +22,7 @@ export const FoodCard: React.FC<FoodCardProps> = ({
   busy = false,
   onUpdateQty,
 }) => {
+  const { t } = useLanguage();
   const blocked = d.safe_for_user === false;
   const media = getDishPhoto(d.name, cuisine, d.id);
 
@@ -124,7 +126,7 @@ export const FoodCard: React.FC<FoodCardProps> = ({
             }`}
           >
             <Plus className="h-3.5 w-3.5 text-gold" />
-            {busy ? "..." : "Add"}
+            {busy ? "..." : t("menuAdd")}
           </button>
         )}
       </div>

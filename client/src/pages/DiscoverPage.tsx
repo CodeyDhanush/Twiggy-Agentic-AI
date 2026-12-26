@@ -5,6 +5,7 @@ import { Compass, Search, Sparkles } from "lucide-react";
 import { RestaurantCard } from "../components/RestaurantCard";
 import { Button, EmptyState, LoadingSkeleton, Select } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { api } from "../lib/api";
 import type { Restaurant } from "../types";
 
@@ -21,6 +22,7 @@ const CHIP_IDLE_TONES = [
 
 export const DiscoverPage: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [cities, setCities] = useState<string[]>([]);
   const [cuisines, setCuisines] = useState<string[]>([]);
@@ -82,22 +84,22 @@ export const DiscoverPage: React.FC = () => {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-12 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-gold">
-              Twiggy Marketplace
+              {t("discoverBadge")}
             </p>
             <h1 className="mt-1 font-display text-2xl sm:text-5xl font-bold tracking-tight leading-tight">
-              Discover flavours worth craving.
+              {t("discoverTitle")}
             </h1>
             <p className="mt-1.5 text-xs sm:text-sm text-sand/90 max-w-xl">
-              Explore the best kitchens and dishes around you
+              {t("discoverSub")}
               {user
-                ? ` — tailored for ${user.diet}${user.allergens.length ? `, excluding ${user.allergens.join(", ")}` : ""}.`
+                ? ` — ${user.diet}${user.allergens.length ? ` · ${user.allergens.join(", ")}` : ""}.`
                 : "."}
             </p>
           </div>
           <Link to="/app">
             <Button variant="primary" size="md">
               <Sparkles className="h-4 w-4 text-gold" />
-              Ask Genie
+              {t("discoverAskGenie")}
             </Button>
           </Link>
         </div>
@@ -110,7 +112,7 @@ export const DiscoverPage: React.FC = () => {
             <div className="relative flex-1">
               <Search className="h-4 w-4 text-caramel absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                placeholder="Search restaurants or dishes..."
+                placeholder={t("discoverSearchPlaceholder")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="w-full h-10 sm:h-11 rounded-xl border border-caramel/40 bg-cream pl-10 pr-4 text-xs sm:text-sm text-espresso placeholder:text-espresso-500/75 focus:border-cocoa focus:outline-none focus:ring-2 focus:ring-gold/40 shadow-sm"
@@ -118,51 +120,51 @@ export const DiscoverPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
               <Select
-                ariaLabel="Filter by city"
+                ariaLabel={t("discoverAllCities")}
                 size="sm"
                 tone="cream"
                 className="sm:min-w-[126px]"
                 value={city}
                 onChange={setCity}
                 options={[
-                  { value: "", label: "All cities" },
+                  { value: "", label: t("discoverAllCities") },
                   ...cities.map((c) => ({ value: c, label: c })),
                 ]}
               />
               <input
                 type="number"
-                aria-label="Maximum dish price"
-                placeholder="Max ₹"
+                aria-label={t("discoverMaxPrice")}
+                placeholder={t("discoverMaxPrice")}
                 value={maxPrice}
                 onChange={(e) => setMaxPrice(e.target.value)}
                 className="h-11 w-full sm:w-24 rounded-xl border border-caramel/40 bg-cream px-3 text-xs font-semibold text-espresso placeholder:text-espresso-500/75 focus:border-cocoa focus:outline-none shadow-sm"
               />
               <Select
-                ariaLabel="Minimum rating"
+                ariaLabel={t("discoverAnyRating")}
                 size="sm"
                 tone="cream"
                 className="min-w-[124px]"
                 value={minRating}
                 onChange={setMinRating}
                 options={[
-                  { value: "", label: "Any rating" },
-                  { value: "3.5", label: "3.5+ rating" },
-                  { value: "4.0", label: "4.0+ rating" },
-                  { value: "4.5", label: "4.5+ rating" },
+                  { value: "", label: t("discoverAnyRating") },
+                  { value: "3.5", label: "3.5+" },
+                  { value: "4.0", label: "4.0+" },
+                  { value: "4.5", label: "4.5+" },
                 ]}
               />
               <Select
-                ariaLabel="Maximum delivery ETA"
+                ariaLabel={t("discoverAnyEta")}
                 size="sm"
                 tone="cream"
                 className="min-w-[128px]"
                 value={maxEta}
                 onChange={setMaxEta}
                 options={[
-                  { value: "", label: "Any ETA" },
-                  { value: "30", label: "Under 30 min" },
-                  { value: "45", label: "Under 45 min" },
-                  { value: "60", label: "Under 60 min" },
+                  { value: "", label: t("discoverAnyEta") },
+                  { value: "30", label: "≤ 30 min" },
+                  { value: "45", label: "≤ 45 min" },
+                  { value: "60", label: "≤ 60 min" },
                 ]}
               />
             </div>
@@ -179,7 +181,7 @@ export const DiscoverPage: React.FC = () => {
                     : "bg-cream text-cocoa border-caramel/35 hover:bg-sand-light"
                 }`}
               >
-                All cuisines
+                {t("discoverAllCuisines")}
               </button>
               {cuisines.map((c, idx) => {
                 const active = cuisine === c;
@@ -210,7 +212,7 @@ export const DiscoverPage: React.FC = () => {
                     : "bg-cream/90 border-caramel/30 text-cocoa hover:bg-cream"
                 }`}
               >
-                Vegetarian
+                {t("discoverVeg")}
               </button>
               <button
                 type="button"
@@ -221,7 +223,7 @@ export const DiscoverPage: React.FC = () => {
                     : "bg-cream/90 border-caramel/30 text-cocoa hover:bg-cream"
                 }`}
               >
-                Jain-friendly
+                {t("discoverJain")}
               </button>
               <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-cream cursor-pointer ml-1">
                 <input
@@ -230,7 +232,7 @@ export const DiscoverPage: React.FC = () => {
                   onChange={(e) => setIncludeClosed(e.target.checked)}
                   className="accent-cocoa"
                 />
-                Show closed
+                {t("discoverShowClosed")}
               </label>
             </div>
           </div>
@@ -261,8 +263,8 @@ export const DiscoverPage: React.FC = () => {
           <div className="rounded-2xl border border-caramel/35 bg-cream shadow-surface">
             <EmptyState
               icon={<Compass className="h-5 w-5" />}
-              title="No matching kitchens"
-              description="Try selecting All cities, increasing max price, or clearing your cuisine filter."
+              title={t("discoverEmptyTitle")}
+              description={t("discoverEmptySub")}
               action={
                 <Button
                   variant="caramel"
@@ -277,7 +279,7 @@ export const DiscoverPage: React.FC = () => {
                     setMaxEta("");
                   }}
                 >
-                  Reset filters
+                  {t("discoverReset")}
                 </Button>
               }
             />

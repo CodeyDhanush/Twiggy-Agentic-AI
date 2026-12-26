@@ -189,7 +189,7 @@ export const api = {
  * live MCP tool-call traces, cart updates, and order previews.
  */
 export async function streamGenieChat(
-  payload: { message: string; conversation_id?: string },
+  payload: { message: string; conversation_id?: string; language?: string },
   handlers: {
     onMeta?: (data: { conversationId: string; agentMode: string; model: string }) => void;
     onDelta?: (text: string) => void;

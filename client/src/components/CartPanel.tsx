@@ -12,6 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { api } from "../lib/api";
 import { getDishPhoto } from "../lib/foodMedia";
 import type { OrderPreview } from "../types";
@@ -24,6 +25,7 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
   onCheckoutSuccess,
 }) => {
   const { cart, setCart, refreshCart } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -107,11 +109,11 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
       <div className="flex h-full items-center justify-center bg-sand">
         <EmptyState
           icon={<ShoppingBag className="h-5 w-5" />}
-          title="Your bag is empty"
-          description="Ask Genie for recommendations or browse a kitchen menu to start building your meal."
+          title={t("cartEmptyTitle")}
+          description={t("cartEmptySub")}
           action={
             <Button variant="caramel" size="sm" onClick={() => navigate("/discover")}>
-              Explore kitchens
+              {t("genieExploreKitchens")}
             </Button>
           }
         />
@@ -129,7 +131,7 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
         <div className="border-b border-caramel/35 px-5 py-4 flex items-center justify-between gap-2 bg-sand-deep/55">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="font-display text-base font-bold text-cocoa">Live cart</h3>
+              <h3 className="font-display text-base font-bold text-cocoa">{t("cartLiveCart")}</h3>
               <span className="rounded-md bg-cocoa px-2 py-0.5 text-[10px] font-bold text-gold tabular-nums">
                 {cart.item_count} {cart.item_count === 1 ? "item" : "items"}
               </span>
@@ -155,8 +157,8 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
         <div className="px-5 py-2.5 bg-olive text-cream border-b border-olive-800/40">
           <p className="text-[11px] font-semibold">
             {remainingForFree === 0
-              ? "Free delivery unlocked"
-              : `Add ₹${remainingForFree} more for free delivery`}
+              ? t("cartFreeUnlocked")
+              : t("cartFreeRemaining", { amount: remainingForFree })}
           </p>
           <div className="mt-1.5 h-1.5 w-full rounded-full bg-espresso/25 overflow-hidden">
             <motion.div
@@ -252,7 +254,7 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
         <div className="border-t border-caramel/50 texture-cocoa p-5 space-y-3 text-cream">
           <div className="flex items-center justify-between text-xs text-sand/90">
             <span className="inline-flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5 text-gold" /> Delivery ETA
+              <Clock className="h-3.5 w-3.5 text-gold" /> {t("cartEta")}
             </span>
             <span className="font-semibold text-cream tabular-nums">
               ~{cart.estimated_eta_minutes} mins ({cart.distance_km} km)
@@ -261,21 +263,21 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
 
           <div className="space-y-1.5 text-xs text-sand/85 tabular-nums">
             <div className="flex justify-between">
-              <span>Subtotal</span>
+              <span>{t("cartSubtotal")}</span>
               <span className="text-cream font-medium">₹{cart.subtotal}</span>
             </div>
             <div className="flex justify-between">
-              <span>Delivery fee</span>
+              <span>{t("cartDeliveryFee")}</span>
               <span className={cart.delivery_fee === 0 ? "text-gold font-bold" : "text-cream font-medium"}>
-                {cart.delivery_fee === 0 ? "Free" : `₹${cart.delivery_fee}`}
+                {cart.delivery_fee === 0 ? t("cartFree") : `₹${cart.delivery_fee}`}
               </span>
             </div>
             <div className="flex justify-between">
-              <span>Taxes (GST 5%)</span>
+              <span>{t("cartTaxes")}</span>
               <span className="text-cream font-medium">₹{cart.taxes}</span>
             </div>
             <div className="flex justify-between pt-2 border-t border-gold/30 text-sm font-bold">
-              <span className="text-cream">Total</span>
+              <span className="text-cream">{t("cartTotal")}</span>
               <span className="text-gold text-base">₹{cart.total}</span>
             </div>
           </div>
@@ -286,7 +288,7 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
             className="w-full"
             onClick={() => void openOrderPreview()}
           >
-            Review &amp; checkout
+            {t("cartCheckout")}
             <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
@@ -296,7 +298,7 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
       <Modal
         open={previewOpen}
         onClose={() => !placing && setPreviewOpen(false)}
-        title="Order preview"
+        title={t("cartPreviewTitle")}
         subtitle={
           preview
             ? `${preview.restaurant.name} · ~${preview.estimated_eta_minutes} mins`
@@ -310,7 +312,7 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
         ) : preview ? (
           <div className="space-y-4">
             <div className="rounded-xl bg-olive text-cream px-3.5 py-2.5 text-xs">
-              Delivering to <span className="font-bold">{preview.delivery_address}</span>
+              {t("cartDeliverTo")} <span className="font-bold">{preview.delivery_address}</span>
             </div>
 
             <div className="divide-y divide-caramel/25 text-sm">
@@ -327,21 +329,21 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
 
             <div className="rounded-xl bg-cocoa text-cream p-4 space-y-1.5 text-xs tabular-nums">
               <div className="flex justify-between text-sand/85">
-                <span>Item total</span>
+                <span>{t("cartSubtotal")}</span>
                 <span className="text-cream">₹{preview.subtotal}</span>
               </div>
               <div className="flex justify-between text-sand/85">
-                <span>Delivery fee</span>
+                <span>{t("cartDeliveryFee")}</span>
                 <span className={preview.delivery_fee === 0 ? "text-gold font-bold" : "text-cream"}>
-                  {preview.delivery_fee === 0 ? "Free" : `₹${preview.delivery_fee}`}
+                  {preview.delivery_fee === 0 ? t("cartFree") : `₹${preview.delivery_fee}`}
                 </span>
               </div>
               <div className="flex justify-between text-sand/85">
-                <span>GST (5%)</span>
+                <span>{t("cartTaxes")}</span>
                 <span className="text-cream">₹{preview.taxes}</span>
               </div>
               <div className="flex justify-between pt-2 border-t border-gold/30 text-base font-bold">
-                <span>Payable amount</span>
+                <span>{t("cartPayable")}</span>
                 <span className="text-gold">₹{preview.total}</span>
               </div>
             </div>
@@ -380,7 +382,7 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
 
             <div className="flex gap-2.5 pt-1">
               <Button variant="secondary" className="flex-1" onClick={() => setPreviewOpen(false)}>
-                Cancel
+                {t("genieCancel")}
               </Button>
               <Button
                 variant="primary"
@@ -389,7 +391,7 @@ export const CartPanel: React.FC<{ onCheckoutSuccess?: () => void }> = ({
                 disabled={preview.high_value_confirmation_required && !highValueAck}
                 onClick={() => void confirmAndPlace()}
               >
-                Place order · ₹{preview.total}
+                {t("cartPlaceOrder")} · ₹{preview.total}
               </Button>
             </div>
           </div>

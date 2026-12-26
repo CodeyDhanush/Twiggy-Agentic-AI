@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Clock, MapPin, Star } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
 import { getCuisinePhoto } from "../lib/foodMedia";
 import type { Restaurant } from "../types";
 import { FoodImage } from "./ui/Primitives";
@@ -10,6 +11,7 @@ export const RestaurantCard: React.FC<{ restaurant: Restaurant; index?: number }
   restaurant: r,
   index = 0,
 }) => {
+  const { t } = useLanguage();
   const media = getCuisinePhoto(r.cuisine, index);
 
   return (
@@ -55,7 +57,7 @@ export const RestaurantCard: React.FC<{ restaurant: Restaurant; index?: number }
                   : "bg-espresso text-sand/85 border border-sand/20"
               }`}
             >
-              {r.is_open ? "Open now" : "Closed"}
+              {r.is_open ? t("discoverOpenNow") : t("discoverClosed")}
             </span>
             {r.estimated_eta_minutes !== undefined && (
               <span className="inline-flex items-center gap-1 rounded-md bg-terracotta px-2.5 py-0.5 text-cream tabular-nums shadow-sm">
@@ -87,7 +89,7 @@ export const RestaurantCard: React.FC<{ restaurant: Restaurant; index?: number }
               {r.distance_km !== undefined ? ` · ${r.distance_km} km` : ""}
             </span>
             <span className="font-bold text-cocoa group-hover:text-terracotta group-hover:translate-x-0.5 transition-all">
-              View menu →
+              {t("discoverViewMenu")}
             </span>
           </div>
         </div>

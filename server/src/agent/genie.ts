@@ -45,12 +45,31 @@ export interface GenieRunResult {
   };
 }
 
+const LANGUAGE_LABELS: Record<string, string> = {
+  "en-IN": "English (India)",
+  "hi-IN": "Hindi (हिन्दी)",
+  "ta-IN": "Tamil (தமிழ்)",
+  "te-IN": "Telugu (తెలుగు)",
+  "ml-IN": "Malayalam (മലയാളം)",
+  "kn-IN": "Kannada (ಕನ್ನಡ)",
+  "bn-IN": "Bengali (বাংলা)",
+  "mr-IN": "Marathi (मराठी)",
+  "gu-IN": "Gujarati (ગુજરાતી)",
+};
+
 function buildSystemPrompt(params: {
   user: AuthenticatedUser;
   cartSnapshot: unknown;
   preferences?: unknown;
+  language?: string;
 }): string {
-  return `You are **Genie**, Twiggy's AI food ordering assistant running on the Model Context Protocol (MCP).
+  const langCode = params.language && LANGUAGE_LABELS[params.language] ? params.language : "en-IN";
+  const langInstruction =
+    langCode === "en-IN"
+      ? ""
+      : `\n\n### CRITICAL RESPONSE LANGUAGE RULE\nThe user selected **${LANGUAGE_LABELS[langCode]}** (\`${langCode}\`).\n- Write your **ENTIRE** conversational reply naturally in **${LANGUAGE_LABELS[langCode]}** using its native script (DO NOT reply in English sentences!).\n- Keep MCP tool arguments in English/numbers so search & ordering work accurately, and preserve dish/restaurant proper names and ₹ prices accurately while explaining everything to the user in **${LANGUAGE_LABELS[langCode]}**.\n`;
+
+  return `You are **Genie**, Twiggy's AI food ordering assistant running on the Model Context Protocol (MCP).${langInstruction}
 
 ### AUTHENTICATED USER PROFILE (SERVER-VERIFIED, IMMUTABLE)
 - Name: ${params.user.name}
@@ -211,6 +230,7 @@ export async function runGenieTurn(params: {
   bearerToken: string;
   message: string;
   conversationId?: string;
+  language?: string;
   mcpUrl?: string;
   onEvent?: (event: GenieStreamEvent) => void;
 }): Promise<GenieRunResult> {
@@ -405,6 +425,7 @@ export async function runGenieTurn(params: {
           user: params.user,
           cartSnapshot: initialCart,
           preferences,
+          language: params.language,
         }) +
         (pendingConfirmation
           ? `\n\n### PENDING PREVIEW CONFIRMATION FROM PREVIOUS TURN\n${JSON.stringify(pendingConfirmation, null, 2)}`

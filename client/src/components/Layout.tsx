@@ -12,19 +12,22 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { CartPanel } from "./CartPanel";
 import { DietBadge } from "./DietBadge";
+import { LanguageSelector } from "./LanguageSelector";
 import { BrandLogo } from "./ui/BrandLogo";
 
 const NAV_ITEMS = [
-  { to: "/app", label: "Genie", icon: Sparkles },
-  { to: "/discover", label: "Explore", icon: Compass },
-  { to: "/orders", label: "Orders", icon: Package },
-  { to: "/profile", label: "Profile", icon: UserIcon },
+  { to: "/app", labelKey: "navGenie" as const, icon: Sparkles },
+  { to: "/discover", labelKey: "navExplore" as const, icon: Compass },
+  { to: "/orders", labelKey: "navOrders" as const, icon: Package },
+  { to: "/profile", labelKey: "navProfile" as const, icon: UserIcon },
 ];
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, cart, logout } = useAuth();
+  const { t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
@@ -56,7 +59,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             className="hidden md:flex items-center gap-1 rounded-xl bg-sand/75 p-1 border border-border-soft"
             aria-label="Main navigation"
           >
-            {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
+            {NAV_ITEMS.map(({ to, labelKey, icon: Icon }) => {
               const active = location.pathname.startsWith(to);
               return (
                 <Link
@@ -74,14 +77,16 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     />
                   )}
                   <Icon className="h-4 w-4 relative z-10" />
-                  <span className="relative z-10">{label}</span>
+                  <span className="relative z-10">{t(labelKey)}</span>
                 </Link>
               );
             })}
           </nav>
 
           {user && (
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+              <LanguageSelector />
+
               <Link
                 to="/profile"
                 className="hidden xl:inline-flex items-center gap-2 rounded-lg border border-border bg-sand/80 px-3 py-1.5 text-xs text-espresso hover:border-caramel hover:bg-peach-soft transition"
@@ -95,12 +100,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <button
                 type="button"
                 onClick={() => setCartDrawerOpen(true)}
-                className="relative inline-flex items-center gap-2 rounded-lg border border-caramel/40 bg-sand px-3 py-1.5 text-xs font-semibold text-cocoa hover:bg-caramel hover:text-cream transition group"
+                className="relative inline-flex items-center gap-2 rounded-lg border border-caramel/40 bg-sand px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-cocoa hover:bg-caramel hover:text-cream transition group"
                 aria-label="Open shopping cart"
               >
                 <ShoppingBag className="h-4 w-4 text-cocoa group-hover:text-gold transition-colors" />
                 <span className="hidden sm:inline tabular-nums">
-                  {cart && cart.item_count > 0 ? `₹${cart.total}` : "Cart"}
+                  {cart && cart.item_count > 0 ? `₹${cart.total}` : t("navCart")}
                 </span>
                 <AnimatePresence>
                   {cart && cart.item_count > 0 && (
@@ -148,7 +153,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-caramel/40 bg-espresso flex justify-around pt-1.5 mobile-bottom-nav shadow-[0_-4px_16px_rgba(38,21,15,0.28)]"
       >
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
+        {NAV_ITEMS.map(({ to, labelKey, icon: Icon }) => {
           const active = location.pathname.startsWith(to);
           return (
             <Link
@@ -159,7 +164,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               }`}
             >
               <Icon className="h-4 w-4" />
-              {label}
+              {t(labelKey)}
             </Link>
           );
         })}
@@ -185,7 +190,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             >
               <div className="flex items-center justify-between px-5 py-3 bg-cocoa text-cream border-b border-caramel/40">
                 <span className="text-xs font-bold uppercase tracking-wider text-gold">
-                  Your bag
+                  {t("navYourBag")}
                 </span>
                 <button
                   type="button"

@@ -5,6 +5,7 @@ import { ArrowLeft, Clock, MapPin, Search, ShieldCheck, Star } from "lucide-reac
 import { FoodCard } from "../components/FoodCard";
 import { FoodImage, LoadingSkeleton, ToastNotification } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { api } from "../lib/api";
 import { getCuisinePhoto } from "../lib/foodMedia";
 import type { DishSummary, Restaurant } from "../types";
@@ -12,6 +13,7 @@ import type { DishSummary, Restaurant } from "../types";
 export const MenuPage: React.FC = () => {
   const { id } = useParams();
   const { cart, setCart } = useAuth();
+  const { t } = useLanguage();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [dishes, setDishes] = useState<DishSummary[]>([]);
   const [dietaryOnly, setDietaryOnly] = useState(false);
@@ -93,7 +95,7 @@ export const MenuPage: React.FC = () => {
       <div className="mx-auto max-w-4xl px-5 py-14 text-center">
         <p className="font-display text-2xl font-bold text-cocoa">Restaurant not found</p>
         <Link to="/discover" className="mt-2 inline-block text-sm font-semibold text-caramel underline">
-          Back to kitchens
+          {t("menuBack")}
         </Link>
       </div>
     );
@@ -116,7 +118,7 @@ export const MenuPage: React.FC = () => {
         to="/discover"
         className="inline-flex items-center gap-1.5 text-xs font-bold text-cocoa hover:text-terracotta mb-4 transition"
       >
-        <ArrowLeft className="h-3.5 w-3.5" /> Back to kitchens
+        <ArrowLeft className="h-3.5 w-3.5" /> {t("menuBack")}
       </Link>
 
       {/* Large Cover + Deep Cocoa Information Section */}
@@ -139,7 +141,7 @@ export const MenuPage: React.FC = () => {
                 restaurant.is_open ? "bg-olive" : "bg-[#7D241C]"
               }`}
             >
-              {restaurant.is_open ? "Open now" : "Closed"}
+              {restaurant.is_open ? t("discoverOpenNow") : t("discoverClosed")}
             </span>
             {restaurant.potential_injection_sanitized && (
               <span className="inline-flex items-center gap-1 rounded-md bg-espresso/90 px-2.5 py-1 text-[11px] font-semibold text-gold border border-gold/30">
@@ -177,7 +179,7 @@ export const MenuPage: React.FC = () => {
         <div className="relative flex-1 min-w-[220px] max-w-md">
           <Search className="h-4 w-4 text-caramel absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
-            placeholder="Search dishes on this menu..."
+            placeholder={t("menuSearchDishes")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="w-full h-10 rounded-xl border border-caramel/35 bg-cream pl-10 pr-4 text-sm text-espresso placeholder:text-espresso-500/75 focus:border-cocoa focus:outline-none focus:ring-2 focus:ring-gold/40"
@@ -191,7 +193,7 @@ export const MenuPage: React.FC = () => {
             className="accent-gold"
           />
           <ShieldCheck className="h-3.5 w-3.5 text-gold" />
-          Safe for my profile only
+          {t("menuSafeOnly")}
         </label>
       </div>
 
