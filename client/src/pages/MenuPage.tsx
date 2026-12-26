@@ -120,8 +120,8 @@ export const MenuPage: React.FC = () => {
       </Link>
 
       {/* Large Cover + Deep Cocoa Information Section */}
-      <div className="overflow-hidden rounded-3xl border-2 border-caramel/45 shadow-elevated mb-7 bg-cocoa">
-        <div className="relative h-56 sm:h-72 w-full">
+      <div className="overflow-hidden rounded-2xl sm:rounded-3xl border-2 border-caramel/45 shadow-elevated mb-5 sm:mb-7 bg-cocoa">
+        <div className="relative h-44 sm:h-72 w-full">
           <FoodImage
             src={cover.url}
             alt={restaurant.name}

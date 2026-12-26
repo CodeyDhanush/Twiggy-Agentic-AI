@@ -28,6 +28,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const location = useLocation();
   const navigate = useNavigate();
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
+  const isChatRoute = location.pathname.startsWith("/app");
 
   const initials = user?.name
     ? user.name
@@ -41,9 +42,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     <div className="min-h-screen texture-sand flex flex-col text-espresso">
       {/* Global Navigation: Warm Cream surface with Deep Cocoa brand & Caramel hovers */}
       <header className="sticky top-0 z-30 border-b border-border bg-cream/95 backdrop-blur-md shadow-sm">
-        <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-4 sm:px-6 gap-4">
+        <div className="mx-auto flex h-14 md:h-16 max-w-[1600px] items-center justify-between px-3 sm:px-6 gap-2 sm:gap-4">
           <Link to="/app" className="shrink-0">
-            <BrandLogo showTagline />
+            <span className="sm:hidden">
+              <BrandLogo size="sm" />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <BrandLogo showTagline />
+            </span>
           </Link>
 
           <nav
@@ -135,12 +141,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </div>
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main className={`flex-1 ${isChatRoute ? "" : "main-mobile-pad"}`}>{children}</main>
 
-      {/* Mobile Bottom Navigation: Espresso bar with Gold/Terracotta active state */}
+      {/* Mobile Bottom Navigation: Fixed above Android gesture bar */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden sticky bottom-0 z-30 border-t border-caramel/40 bg-espresso flex justify-around py-2"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-caramel/40 bg-espresso flex justify-around pt-1.5 mobile-bottom-nav shadow-[0_-4px_16px_rgba(38,21,15,0.28)]"
       >
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
           const active = location.pathname.startsWith(to);

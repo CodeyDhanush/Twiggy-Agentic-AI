@@ -5,7 +5,9 @@ import {
   AlertCircle,
   ArrowUp,
   Clock,
+  Compass,
   Flame,
+  History,
   Leaf,
   Loader2,
   MessageSquarePlus,
@@ -125,6 +127,7 @@ export const GenieDashboardPage: React.FC = () => {
   const [addingDishId, setAddingDishId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; tone: "default" | "success" | "error" } | null>(null);
   const [agentMode, setAgentMode] = useState<string>("gemini");
+  const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
   const [voiceReplyEnabled, setVoiceReplyEnabled] = useState<boolean>(() => {
     try {
       const saved = window.localStorage.getItem("twiggy_voice_reply");
@@ -199,6 +202,7 @@ export const GenieDashboardPage: React.FC = () => {
 
   const openConversation = async (id: string) => {
     setActiveConvId(id);
+    setHistoryDrawerOpen(false);
     try {
       const conv = await api.getConversation(id);
       setMessages(
@@ -220,6 +224,7 @@ export const GenieDashboardPage: React.FC = () => {
     speakerRef.current?.stop();
     setActiveConvId(undefined);
     setMessages([]);
+    setHistoryDrawerOpen(false);
   };
 
   const handleDeleteConversation = async (e: React.MouseEvent, id: string) => {
@@ -423,131 +428,201 @@ export const GenieDashboardPage: React.FC = () => {
     !historyQuery.trim() ? true : c.title.toLowerCase().includes(historyQuery.trim().toLowerCase())
   );
 
+  const renderSidebarBody = () => (
+    <>
+      <div className="p-3.5 sm:p-4 space-y-2.5 border-b border-caramel/30">
+        <button
+          type="button"
+          onClick={startNewChat}
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-terracotta py-2.5 text-xs font-bold text-cream hover:bg-terracotta-600 shadow-surface transition"
+        >
+          <MessageSquarePlus className="h-4 w-4 text-gold" />
+          New conversation
+        </button>
+
+        <div className="relative">
+          <Search className="h-3.5 w-3.5 text-sand/65 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={historyQuery}
+            onChange={(e) => setHistoryQuery(e.target.value)}
+            placeholder="Search conversations..."
+            className="w-full h-9 rounded-lg border border-caramel/35 bg-cocoa-950/60 pl-8 pr-3 text-xs text-cream placeholder:text-sand/55 focus:border-gold focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto scrollbar-dark p-2.5 space-y-1">
+        <p className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gold/85">
+          Recent conversations
+        </p>
+        {filteredConversations.length === 0 ? (
+          <p className="px-2.5 py-3 text-xs text-sand/65">
+            {historyQuery ? "No matching chats." : "Your conversations will appear here."}
+          </p>
+        ) : (
+          filteredConversations.map((c) => {
+            const active = activeConvId === c.id;
+            return (
+              <div
+                key={c.id}
+                className={`group flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs transition ${
+                  active
+                    ? "bg-caramel font-semibold text-cream shadow-sm"
+                    : "text-sand/85 hover:bg-cocoa"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => void openConversation(c.id)}
+                  className="flex-1 text-left truncate px-1 py-0.5"
+                >
+                  {c.title}
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => void handleDeleteConversation(e, c.id)}
+                  className="opacity-75 group-hover:opacity-100 rounded-md p-1 text-sand/80 hover:bg-[#7D241C] hover:text-cream transition shrink-0"
+                  title="Delete conversation"
+                  aria-label={`Delete ${c.title}`}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {user && (
+        <Link
+          to="/profile"
+          onClick={() => setHistoryDrawerOpen(false)}
+          className="border-t border-caramel/40 bg-cocoa p-4 space-y-2 hover:bg-cocoa-700 transition block"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-cream truncate">{user.name}</span>
+            <DietBadge diet={user.diet} tone="dark" />
+          </div>
+          <p className="text-[11px] text-sand/85 truncate">
+            {user.city} · Budget ₹{user.defaultBudget}
+          </p>
+          <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-gold">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">
+              {user.allergens.length > 0
+                ? `Blocking: ${user.allergens.join(", ")}`
+                : "No allergens declared"}
+            </span>
+          </p>
+        </Link>
+      )}
+    </>
+  );
+
   return (
-    <div className="mx-auto max-w-[1600px] h-[calc(100dvh-4rem-3.75rem)] md:h-[calc(100dvh-4rem)] grid grid-cols-1 lg:grid-cols-[276px_1fr_344px]">
+    <div className="mx-auto max-w-[1600px] genie-shell-height grid grid-cols-1 lg:grid-cols-[276px_1fr_344px]">
       <ToastNotification message={toast?.msg ?? null} tone={toast?.tone} />
 
-      {/* Left Sidebar: Deep Cocoa / Espresso */}
+      {/* Desktop Left Sidebar: Deep Cocoa / Espresso */}
       <aside className="hidden lg:flex flex-col border-r border-caramel/40 texture-espresso text-cream min-h-0">
-        <div className="p-4 space-y-2.5 border-b border-caramel/30">
-          <button
-            type="button"
-            onClick={startNewChat}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-terracotta py-2.5 text-xs font-bold text-cream hover:bg-terracotta-600 shadow-surface transition"
-          >
-            <MessageSquarePlus className="h-4 w-4 text-gold" />
-            New conversation
-          </button>
-
-          <div className="relative">
-            <Search className="h-3.5 w-3.5 text-sand/65 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={historyQuery}
-              onChange={(e) => setHistoryQuery(e.target.value)}
-              placeholder="Search conversations..."
-              className="w-full h-9 rounded-lg border border-caramel/35 bg-cocoa-950/60 pl-8 pr-3 text-xs text-cream placeholder:text-sand/55 focus:border-gold focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto scrollbar-dark p-2.5 space-y-1">
-          <p className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gold/85">
-            Recent conversations
-          </p>
-          {filteredConversations.length === 0 ? (
-            <p className="px-2.5 py-3 text-xs text-sand/65">
-              {historyQuery ? "No matching chats." : "Your conversations will appear here."}
-            </p>
-          ) : (
-            filteredConversations.map((c) => {
-              const active = activeConvId === c.id;
-              return (
-                <div
-                  key={c.id}
-                  className={`group flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs transition ${
-                    active
-                      ? "bg-caramel font-semibold text-cream shadow-sm"
-                      : "text-sand/85 hover:bg-cocoa"
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => void openConversation(c.id)}
-                    className="flex-1 text-left truncate px-1 py-0.5"
-                  >
-                    {c.title}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => void handleDeleteConversation(e, c.id)}
-                    className="opacity-65 group-hover:opacity-100 rounded-md p-1 text-sand/80 hover:bg-[#7D241C] hover:text-cream transition shrink-0"
-                    title="Delete conversation"
-                    aria-label={`Delete ${c.title}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        {user && (
-          <Link
-            to="/profile"
-            className="border-t border-caramel/40 bg-cocoa p-4 space-y-2 hover:bg-cocoa-700 transition block"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-cream truncate">{user.name}</span>
-              <DietBadge diet={user.diet} tone="dark" />
-            </div>
-            <p className="text-[11px] text-sand/85 truncate">
-              {user.city} · Budget ₹{user.defaultBudget}
-            </p>
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-gold">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">
-                {user.allergens.length > 0
-                  ? `Blocking: ${user.allergens.join(", ")}`
-                  : "No allergens declared"}
-              </span>
-            </p>
-          </Link>
-        )}
+        {renderSidebarBody()}
       </aside>
+
+      {/* Mobile Slide-Over Conversations Drawer */}
+      <AnimatePresence>
+        {historyDrawerOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setHistoryDrawerOpen(false)}
+              className="absolute inset-0 bg-espresso-950/65 backdrop-blur-[2px]"
+            />
+            <motion.aside
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", stiffness: 360, damping: 34 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Conversation history"
+              className="relative w-[82%] max-w-[300px] h-full texture-espresso text-cream flex flex-col border-r border-gold/35 shadow-modal"
+            >
+              <div className="flex items-center justify-between px-4 py-3 bg-cocoa border-b border-caramel/40">
+                <span className="text-xs font-bold uppercase tracking-wider text-gold">
+                  Conversations
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setHistoryDrawerOpen(false)}
+                  aria-label="Close conversations"
+                  className="p-1.5 rounded-lg text-sand hover:bg-caramel hover:text-cream"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {renderSidebarBody()}
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Center: Warm Cream Concierge Canvas */}
       <section className="flex flex-col min-h-0 bg-cream">
-        <div className="flex items-center justify-between border-b border-border bg-sand-light px-5 py-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cocoa text-gold shadow-sm">
+        <div className="flex items-center justify-between gap-2 border-b border-border bg-sand-light px-3 sm:px-5 py-2 sm:py-3">
+          <div className="flex items-center gap-2 min-w-0">
+            {/* Mobile Conversations Button */}
+            <button
+              type="button"
+              onClick={() => setHistoryDrawerOpen(true)}
+              aria-label="Open conversations history"
+              title="Conversations"
+              className="lg:hidden inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cocoa text-gold border border-gold/30 hover:bg-caramel transition"
+            >
+              <History className="h-4 w-4" />
+            </button>
+
+            <div className="hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cocoa text-gold shadow-sm">
               <Sparkles className="h-4 w-4" />
             </div>
-            <div>
-              <h1 className="font-display text-base font-bold text-cocoa leading-none">
+            <div className="min-w-0">
+              <h1 className="font-display text-sm sm:text-base font-bold text-cocoa leading-none truncate">
                 Twiggy Genie
               </h1>
-              <p className="text-[11px] font-medium text-caramel mt-0.5">
-                {agentMode === "gemini" ? "Gemini AI · Connected to MCP" : "MCP Planner"}
+              <p className="text-[10px] sm:text-[11px] font-medium text-caramel mt-0.5 truncate">
+                {agentMode === "gemini" ? "Gemini AI · MCP" : "MCP Planner"}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Mobile Quick New Chat Button */}
+            <button
+              type="button"
+              onClick={startNewChat}
+              aria-label="New conversation"
+              title="New conversation"
+              className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg bg-terracotta text-cream hover:bg-terracotta-600 transition shadow-sm"
+            >
+              <MessageSquarePlus className="h-3.5 w-3.5" />
+            </button>
+
             {speakerState.isSpeaking && (
               <button
                 type="button"
                 onClick={() => speakerRef.current?.stop()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-terracotta px-2.5 py-1.5 text-[11px] font-bold text-cream shadow-sm hover:bg-terracotta-600 transition"
+                className="inline-flex h-8 items-center gap-1 rounded-lg bg-terracotta px-2 sm:px-2.5 text-[11px] font-bold text-cream shadow-sm hover:bg-terracotta-600 transition"
                 title="Stop Genie speaking"
+                aria-label="Stop Genie speaking"
               >
                 <span className="flex items-end gap-0.5 h-3" aria-hidden="true">
                   <span className="w-0.5 h-2 bg-gold animate-pulse" />
                   <span className="w-0.5 h-3 bg-cream animate-pulse [animation-delay:0.15s]" />
                   <span className="w-0.5 h-1.5 bg-gold animate-pulse [animation-delay:0.3s]" />
                 </span>
-                <span className="hidden sm:inline">Speaking · Stop</span>
+                <span className="hidden sm:inline">Stop</span>
               </button>
             )}
 
@@ -558,7 +633,7 @@ export const GenieDashboardPage: React.FC = () => {
                 aria-label={voiceReplyEnabled ? "Mute Genie voice replies" : "Enable Genie voice replies"}
                 aria-pressed={voiceReplyEnabled}
                 title={voiceReplyEnabled ? "Voice replies ON (click to mute)" : "Voice replies muted (click to turn on)"}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2 sm:px-2.5 text-xs font-semibold transition ${
                   voiceReplyEnabled
                     ? "bg-cocoa border-gold/45 text-cream hover:bg-cocoa-700"
                     : "bg-cream border-caramel/35 text-caramel hover:bg-sand"
@@ -575,55 +650,63 @@ export const GenieDashboardPage: React.FC = () => {
 
             <Link
               to="/discover"
-              className="rounded-lg bg-olive px-3 py-1.5 text-xs font-semibold text-cream hover:bg-olive-700 transition shadow-sm"
+              aria-label="Explore kitchens"
+              title="Explore kitchens"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-olive px-2 sm:px-3 text-xs font-semibold text-cream hover:bg-olive-700 transition shadow-sm"
             >
-              Explore kitchens
+              <Compass className="h-3.5 w-3.5 sm:hidden" />
+              <span className="hidden sm:inline">Explore kitchens</span>
             </Link>
           </div>
         </div>
 
-        <div ref={scrollRef} className="flex-1 overflow-y-auto scrollbar-thin px-4 sm:px-6 py-6">
-          <div className="mx-auto max-w-2xl space-y-6">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto scrollbar-thin px-3 sm:px-6 py-3 sm:py-6">
+          <div className="mx-auto max-w-2xl space-y-4 sm:space-y-6">
             {messages.length === 0 && (
               <motion.div
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35 }}
-                className="pt-8 pb-6"
+                className="genie-welcome-wrap pt-2 sm:pt-8 pb-2 sm:pb-6"
               >
-                <div className="rounded-3xl texture-cocoa p-7 sm:p-9 text-center text-cream shadow-elevated border border-gold/35">
-                  <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-terracotta text-gold shadow-surface border border-gold/35">
-                    <Sparkles className="h-5 w-5" />
+                <div className="genie-welcome-card rounded-2xl sm:rounded-3xl texture-cocoa p-5 sm:p-9 text-center text-cream shadow-elevated border border-gold/35">
+                  <div className="genie-welcome-icon mx-auto mb-3 sm:mb-4 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl sm:rounded-2xl bg-terracotta text-gold shadow-surface border border-gold/35">
+                    <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
                   </div>
-                  <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight leading-tight">
+                  <h2 className="genie-welcome-title font-display text-xl sm:text-3xl font-bold tracking-tight leading-tight">
                     Your cravings. Your choices.{" "}
                     <span className="italic text-gold">Your Genie.</span>
                   </h2>
-                  <p className="mt-2.5 text-sm text-sand/90 leading-relaxed max-w-md mx-auto">
+                  <p className="genie-welcome-subtitle mt-1.5 sm:mt-2.5 text-xs sm:text-sm text-sand/90 leading-relaxed max-w-md mx-auto">
                     Tell us what you&apos;re hungry for. Let Genie find the perfect meal.
                   </p>
                 </div>
 
-                <div className="mt-5 grid sm:grid-cols-2 gap-3.5">
+                {/* Compact 2×2 grid on BOTH mobile and desktop so commands never stack vertically too tall */}
+                <div className="genie-prompts-grid mt-3 sm:mt-5 grid grid-cols-2 gap-2 sm:gap-3.5">
                   {PROMPT_CARDS.map((card) => {
                     const Icon = card.icon;
                     return (
                       <motion.button
                         key={card.title}
-                        whileHover={{ y: -3 }}
-                        whileTap={{ scale: 0.99 }}
+                        whileHover={{ y: -2 }}
+                        whileTap={{ scale: 0.98 }}
                         type="button"
                         onClick={() => void sendMessage(card.prompt)}
-                        className={`group flex items-start gap-3.5 rounded-2xl border p-4 text-left shadow-surface hover:shadow-elevated transition ${card.cardCls}`}
+                        className={`genie-prompt-card group flex flex-col sm:flex-row items-start gap-2 sm:gap-3.5 rounded-xl sm:rounded-2xl border p-3 sm:p-4 text-left shadow-surface hover:shadow-elevated transition ${card.cardCls}`}
                       >
                         <div
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${card.iconCls}`}
+                          className={`genie-prompt-icon flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg sm:rounded-xl ${card.iconCls}`}
                         >
-                          <Icon className="h-5 w-5" />
+                          <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
                         </div>
-                        <div>
-                          <p className="font-heading text-sm font-bold">{card.title}</p>
-                          <p className={`text-xs mt-0.5 ${card.subCls}`}>{card.subtitle}</p>
+                        <div className="min-w-0">
+                          <p className="genie-prompt-title font-heading text-xs sm:text-sm font-bold leading-snug">
+                            {card.title}
+                          </p>
+                          <p className={`hidden sm:block text-xs mt-0.5 ${card.subCls}`}>
+                            {card.subtitle}
+                          </p>
                         </div>
                       </motion.button>
                     );
@@ -749,7 +832,7 @@ export const GenieDashboardPage: React.FC = () => {
                                   src={media.url}
                                   alt={dish.name}
                                   fallbackColor={media.fallbackColor}
-                                  className="h-24 w-24 shrink-0"
+                                  className="h-20 w-20 sm:h-24 sm:w-24 shrink-0"
                                 />
                                 <div className="p-2.5 flex-1 min-w-0 flex flex-col justify-between">
                                   <div>
@@ -825,14 +908,14 @@ export const GenieDashboardPage: React.FC = () => {
                             </p>
                           )}
                           {followUp.actions.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5">
+                            <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-1.5 pb-0.5">
                               {followUp.actions.map((action) => (
                                 <button
                                   key={action.label}
                                   type="button"
                                   disabled={sending}
                                   onClick={() => void sendMessage(action.prompt)}
-                                  className="rounded-lg border border-caramel/40 bg-cream px-2.5 py-1 text-[11px] font-bold text-cocoa hover:bg-cocoa hover:text-cream hover:border-gold/50 disabled:opacity-50 transition shadow-sm"
+                                  className="shrink-0 rounded-lg border border-caramel/40 bg-cream px-2.5 py-1 text-[11px] font-bold text-cocoa hover:bg-cocoa hover:text-cream hover:border-gold/50 disabled:opacity-50 transition shadow-sm"
                                 >
                                   {action.label}
                                 </button>
@@ -1044,7 +1127,7 @@ export const GenieDashboardPage: React.FC = () => {
               disabled={voice.status === "listening" || voice.status === "requesting_permission"}
               title={`Voice language: ${VOICE_LANGUAGES.find((l) => l.code === voice.language)?.label ?? voice.language} (click to switch)`}
               aria-label="Switch voice recognition language"
-              className="hidden sm:inline-flex h-8 shrink-0 items-center rounded-lg border border-caramel/30 bg-sand-light px-2 text-[10px] font-bold text-cocoa hover:bg-sand disabled:opacity-50 transition"
+              className="inline-flex h-8 shrink-0 items-center rounded-lg border border-caramel/30 bg-sand-light px-1.5 sm:px-2 text-[9px] sm:text-[10px] font-bold text-cocoa hover:bg-sand disabled:opacity-50 transition"
             >
               {VOICE_LANGUAGES.find((l) => l.code === voice.language)?.short ?? "EN-IN"}
             </button>

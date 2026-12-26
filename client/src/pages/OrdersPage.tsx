@@ -124,15 +124,15 @@ export const OrdersPage: React.FC = () => {
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
       {/* Olive Tracking Banner */}
       <section className="texture-olive text-cream border-b border-olive-800/40">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-9 flex flex-wrap items-end justify-between gap-4">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-6 sm:py-9 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-sand">
+            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-sand">
               Real-time status
             </p>
-            <h1 className="mt-1 font-display text-3xl sm:text-4xl font-bold tracking-tight">
+            <h1 className="mt-1 font-display text-2xl sm:text-4xl font-bold tracking-tight">
               Live order tracking
             </h1>
-            <p className="text-sm text-cream/90 mt-1">
+            <p className="text-xs sm:text-sm text-cream/90 mt-1">
               Follow every stage streamed live from the backend over SSE.
             </p>
           </div>

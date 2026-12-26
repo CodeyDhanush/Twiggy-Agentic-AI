@@ -79,15 +79,15 @@ export const DiscoverPage: React.FC = () => {
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
       {/* Deep Cocoa Marketplace Hero */}
       <section className="texture-cocoa text-cream border-b-4 border-gold/55">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-12 flex flex-wrap items-end justify-between gap-5">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-12 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gold">
+            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-gold">
               Twiggy Marketplace
             </p>
-            <h1 className="mt-1.5 font-display text-3xl sm:text-5xl font-bold tracking-tight">
+            <h1 className="mt-1 font-display text-2xl sm:text-5xl font-bold tracking-tight leading-tight">
               Discover flavours worth craving.
             </h1>
-            <p className="mt-2 text-sm text-sand/90 max-w-xl">
+            <p className="mt-1.5 text-xs sm:text-sm text-sand/90 max-w-xl">
               Explore the best kitchens and dishes around you
               {user
                 ? ` — tailored for ${user.diet}${user.allergens.length ? `, excluding ${user.allergens.join(", ")}` : ""}.`
@@ -95,9 +95,9 @@ export const DiscoverPage: React.FC = () => {
             </p>
           </div>
           <Link to="/app">
-            <Button variant="primary" size="lg">
+            <Button variant="primary" size="md">
               <Sparkles className="h-4 w-4 text-gold" />
-              Ask Genie instead
+              Ask Genie
             </Button>
           </Link>
         </div>
@@ -105,23 +105,23 @@ export const DiscoverPage: React.FC = () => {
 
       {/* Olive Taupe Filter Panel */}
       <section className="texture-olive border-b border-olive-800/40">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-5 space-y-3.5">
-          <div className="flex flex-col lg:flex-row gap-3">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 py-3.5 sm:py-5 space-y-2.5 sm:space-y-3.5">
+          <div className="flex flex-col lg:flex-row gap-2.5 sm:gap-3">
             <div className="relative flex-1">
               <Search className="h-4 w-4 text-caramel absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 placeholder="Search restaurants or dishes..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="w-full h-11 rounded-xl border border-caramel/40 bg-cream pl-10 pr-4 text-sm text-espresso placeholder:text-espresso-500/75 focus:border-cocoa focus:outline-none focus:ring-2 focus:ring-gold/40 shadow-sm"
+                className="w-full h-10 sm:h-11 rounded-xl border border-caramel/40 bg-cream pl-10 pr-4 text-xs sm:text-sm text-espresso placeholder:text-espresso-500/75 focus:border-cocoa focus:outline-none focus:ring-2 focus:ring-gold/40 shadow-sm"
               />
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
               <Select
                 ariaLabel="Filter by city"
                 size="sm"
                 tone="cream"
-                className="min-w-[126px]"
+                className="sm:min-w-[126px]"
                 value={city}
                 onChange={setCity}
                 options={[
@@ -135,7 +135,7 @@ export const DiscoverPage: React.FC = () => {
                 placeholder="Max ₹"
                 value={maxPrice}
                 onChange={(e) => setMaxPrice(e.target.value)}
-                className="h-11 w-24 rounded-xl border border-caramel/40 bg-cream px-3 text-xs font-semibold text-espresso placeholder:text-espresso-500/75 focus:border-cocoa focus:outline-none shadow-sm"
+                className="h-11 w-full sm:w-24 rounded-xl border border-caramel/40 bg-cream px-3 text-xs font-semibold text-espresso placeholder:text-espresso-500/75 focus:border-cocoa focus:outline-none shadow-sm"
               />
               <Select
                 ariaLabel="Minimum rating"

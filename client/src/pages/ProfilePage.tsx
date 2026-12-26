@@ -73,15 +73,15 @@ export const ProfilePage: React.FC = () => {
 
       {/* Deep Cocoa Profile Header */}
       <section className="texture-cocoa text-cream border-b-4 border-gold/55">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-10 flex flex-wrap items-center justify-between gap-4">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-6 sm:py-10 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gold">
+            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-gold">
               Personal dining profile
             </p>
-            <h1 className="mt-1 font-display text-3xl sm:text-4xl font-bold tracking-tight">
+            <h1 className="mt-1 font-display text-2xl sm:text-4xl font-bold tracking-tight">
               {user?.name ?? "Your profile"}
             </h1>
-            <p className="text-sm text-sand/90 mt-1">
+            <p className="text-xs sm:text-sm text-sand/90 mt-1">
               Changes apply instantly across Genie chat, restaurant discovery, and order guardrails.
             </p>
           </div>

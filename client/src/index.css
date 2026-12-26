@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light;
   --color-cocoa: #622b14;
   --color-caramel: #995f2f;
   --color-olive: #978f66;
@@ -18,19 +19,99 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
   body {
     font-family: "Inter", system-ui, -apple-system, sans-serif;
     background-color: var(--color-sand);
     color: var(--color-espresso);
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: rgba(199, 107, 53, 0.18);
   }
   h1,
   h2,
   h3,
   h4 {
     font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  }
+}
+
+/* Responsive Genie workspace height accounting for header + fixed mobile bottom nav + Android safe area */
+.genie-shell-height {
+  height: calc(100dvh - 3.5rem - 3.75rem - env(safe-area-inset-bottom, 0px));
+}
+
+.mobile-bottom-nav {
+  padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px));
+}
+
+.main-mobile-pad {
+  padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .genie-shell-height {
+    height: calc(100dvh - 4rem);
+  }
+  .main-mobile-pad {
+    padding-bottom: 0;
+  }
+}
+
+/* Compact scaling when viewport width is narrow (phones <= 480px) */
+@media (max-width: 480px) {
+  .genie-welcome-card {
+    padding: 1rem 1rem !important;
+    border-radius: 1.125rem !important;
+  }
+  .genie-welcome-icon {
+    width: 2.25rem !important;
+    height: 2.25rem !important;
+    margin-bottom: 0.5rem !important;
+  }
+  .genie-welcome-title {
+    font-size: 1.25rem !important;
+    line-height: 1.2 !important;
+  }
+  .genie-prompt-card {
+    padding: 0.65rem 0.7rem !important;
+    border-radius: 0.875rem !important;
+  }
+  .genie-prompt-icon {
+    width: 1.9rem !important;
+    height: 1.9rem !important;
+    border-radius: 0.55rem !important;
+  }
+  .genie-prompt-title {
+    font-size: 0.75rem !important;
+    line-height: 1.25 !important;
+  }
+}
+
+/* Extra compact scaling when viewport height is short (soft keyboard open, small Android screens, landscape) */
+@media (max-height: 700px) {
+  .genie-welcome-wrap {
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+  }
+  .genie-welcome-card {
+    padding: 0.85rem 1rem !important;
+  }
+  .genie-welcome-icon {
+    display: none !important;
+  }
+  .genie-welcome-subtitle {
+    margin-top: 0.25rem !important;
+    font-size: 0.75rem !important;
+  }
+  .genie-prompts-grid {
+    margin-top: 0.65rem !important;
+    gap: 0.5rem !important;
+  }
+  .genie-prompt-card {
+    padding: 0.55rem 0.65rem !important;
   }
 }
 
