@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildFollowUp, formatTextForSpeech } from "../src/lib/genieSpeech";
+import { buildFollowUp, buildSpokenReply, formatTextForSpeech, formatTrackOrderForSpeech } from "../src/lib/genieSpeech";
 import type { ToolTrace } from "../src/types";
 
 describe("genieSpeech — natural voice replies & proactive follow-up questions", () => {
@@ -50,5 +50,53 @@ describe("genieSpeech — natural voice replies & proactive follow-up questions"
     expect(fu.spokenQuestion).toBeNull();
     // Still offers tappable quick-reply buttons!
     expect(fu.actions.length).toBeGreaterThan(0);
+  });
+
+  it("reads track_order in the exact concise ordered format with PLACED closing line", () => {
+    const trace: ToolTrace = {
+      tool: "track_order",
+      args: {},
+      result: {
+        order_id: "ORD-99",
+        status: "PLACED",
+        restaurant: { name: "Spice Garden" },
+        items: [{ name: "Hyderabadi Biryani", quantity: 2 }],
+        total: 480,
+        eta_minutes: 25,
+        delivery_address: "42 Indiranagar, Bengaluru",
+      },
+    };
+
+    const spoken = formatTrackOrderForSpeech([trace]);
+    expect(spoken).toBe(
+      "Here is the current status of your latest order. " +
+        "Restaurant: Spice Garden. " +
+        "Status: placed. " +
+        "Item ordered: 2 Hyderabadi Biryani. " +
+        "Total amount: 480 rupees. " +
+        "Delivery time: about 25 minutes. " +
+        "Delivering to: 42 Indiranagar, Bengaluru. " +
+        "I will let you know once the restaurant accepts and starts preparing."
+    );
+    // buildSpokenReply uses the concise script instead of verbose markdown text
+    expect(buildSpokenReply([trace], "Long verbose markdown reply with ORD-99 and extra timestamps")).toBe(spoken);
+  });
+
+  it("handles DELIVERED state with Delivered to phrasing", () => {
+    const trace: ToolTrace = {
+      tool: "track_order",
+      args: {},
+      result: {
+        status: "DELIVERED",
+        restaurant: { name: "Udupi Kitchen" },
+        items: [{ name: "Masala Dosa", quantity: 1 }],
+        total: 150,
+        delivery_address: "MG Road",
+      },
+    };
+    const spoken = formatTrackOrderForSpeech([trace])!;
+    expect(spoken).toContain("Delivered to: MG Road.");
+    expect(spoken).not.toContain("Delivery time:");
+    expect(spoken).toContain("Enjoy your meal.");
   });
 });

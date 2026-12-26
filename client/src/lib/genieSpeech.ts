@@ -65,6 +65,125 @@ export function formatTextForSpeech(raw: string): string {
   return s;
 }
 
+interface TrackOrderLike {
+  status?: string;
+  restaurant?: { name?: string; id?: string } | null;
+  items?: Array<{ name?: string; quantity?: number }>;
+  total?: number;
+  eta_minutes?: number;
+  delivery_address?: string;
+  refund_amount?: number | null;
+  cancellation_fee?: number | null;
+  latest_order?: TrackOrderLike;
+  orders?: TrackOrderLike[];
+}
+
+/**
+ * Formats a concise, structured spoken script specifically for `track_order`:
+ * 1. "Here is the current status of your latest order."
+ * 2. Restaurant name
+ * 3. Status
+ * 4. Items ordered
+ * 5. Total amount
+ * 6. Delivery time (if active)
+ * 7. Delivering to / Delivered to address
+ * 8. Next-step closing line ("I will let you know once the restaurant accepts and starts preparing.")
+ */
+export function formatTrackOrderForSpeech(toolCalls?: ToolTrace[]): string | null {
+  if (!toolCalls || toolCalls.length === 0) return null;
+  const latestTrack = [...toolCalls].reverse().find((t) => t.tool === "track_order" && !t.isError);
+  if (!latestTrack || !latestTrack.result || typeof latestTrack.result !== "object") return null;
+
+  const raw = latestTrack.result as TrackOrderLike;
+  const order: TrackOrderLike | null =
+    raw.status || raw.items?.length
+      ? raw
+      : raw.latest_order
+        ? raw.latest_order
+        : raw.orders?.[0] ?? null;
+
+  if (!order) return null;
+
+  const statusRaw = (order.status ?? "").toUpperCase();
+  const statusWords = statusRaw ? statusRaw.replace(/_/g, " ").toLowerCase() : "";
+  const parts: string[] = ["Here is the current status of your latest order."];
+
+  if (order.restaurant?.name) {
+    parts.push(`Restaurant: ${order.restaurant.name}.`);
+  }
+  if (statusWords) {
+    parts.push(`Status: ${statusWords}.`);
+  }
+  if (order.items && order.items.length > 0) {
+    const itemList = order.items
+      .filter((i) => i.name)
+      .map((i) => `${i.quantity ?? 1} ${i.name}`)
+      .join(", ");
+    if (itemList) {
+      parts.push(`Item ordered: ${itemList}.`);
+    }
+  }
+  if (order.total !== undefined && order.total !== null) {
+    parts.push(`Total amount: ${order.total} rupees.`);
+  }
+  if (
+    order.eta_minutes !== undefined &&
+    order.eta_minutes !== null &&
+    statusRaw !== "DELIVERED" &&
+    statusRaw !== "CANCELLED"
+  ) {
+    parts.push(`Delivery time: about ${order.eta_minutes} minutes.`);
+  }
+  if (order.delivery_address) {
+    const prefix = statusRaw === "DELIVERED" ? "Delivered to" : "Delivering to";
+    parts.push(`${prefix}: ${order.delivery_address}.`);
+  }
+
+  switch (statusRaw) {
+    case "PLACED":
+      parts.push("I will let you know once the restaurant accepts and starts preparing.");
+      break;
+    case "ACCEPTED":
+      parts.push("I will let you know once the restaurant starts preparing.");
+      break;
+    case "PREPARING":
+      parts.push("I will let you know once it is out for delivery.");
+      break;
+    case "OUT_FOR_DELIVERY":
+      parts.push("Your order is on the way and will arrive shortly.");
+      break;
+    case "DELIVERED":
+      parts.push("It has been delivered to your address. Enjoy your meal.");
+      break;
+    case "CANCELLED":
+      if (order.refund_amount !== undefined && order.refund_amount !== null) {
+        parts.push(
+          `Refund amount is ${order.refund_amount} rupees after a ${order.cancellation_fee ?? 0} rupees cancellation fee.`
+        );
+      }
+      break;
+    default:
+      break;
+  }
+
+  return parts.join(" ");
+}
+
+/**
+ * Returns the exact spoken text for an assistant message:
+ * - For `track_order`, returns the concise structured order summary.
+ * - For all other turns, cleans the assistant text and appends any non-duplicate follow-up question.
+ */
+export function buildSpokenReply(
+  toolCalls: ToolTrace[] | undefined,
+  content: string,
+  spokenQuestion?: string | null
+): string {
+  const trackScript = formatTrackOrderForSpeech(toolCalls);
+  if (trackScript) return trackScript;
+  return formatTextForSpeech([content, spokenQuestion].filter(Boolean).join(". "));
+}
+
 function alreadyAsksQuestion(content: string): boolean {
   const tail = content.trim().slice(-220);
   if (tail.includes("?")) return true;
@@ -286,7 +405,7 @@ export class GenieSpeaker {
     };
   }
 
-  public speak(text: string, options: { messageId?: string; lang?: VoiceLanguage } = {}): void {
+  public speak(text: string, options: { messageId?: string; lang?: VoiceLanguage; rate?: number } = {}): void {
     if (!isSpeechSynthesisSupported()) return;
     const clean = formatTextForSpeech(text);
     if (!clean) return;
@@ -298,7 +417,8 @@ export class GenieSpeaker {
       const utterance = new SpeechSynthesisUtterance(clean);
       const lang = options.lang ?? "en-IN";
       utterance.lang = lang;
-      utterance.rate = 1.02;
+      // Snappy conversational speed (default 1.28x — noticeably faster & clearer than 1.0x).
+      utterance.rate = options.rate ?? 1.28;
       utterance.pitch = 1.0;
 
       const voice = selectBestVoice(synth.getVoices(), lang);

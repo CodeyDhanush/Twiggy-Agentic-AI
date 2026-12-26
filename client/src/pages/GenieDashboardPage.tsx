@@ -35,7 +35,7 @@ import { useVoiceOrdering } from "../hooks/useVoiceOrdering";
 import { api, streamGenieChat } from "../lib/api";
 import { extractMessageDishes, type InlineDishRec } from "../lib/extractMessageDishes";
 import { assignUniqueDishPhotos, getDishPhoto } from "../lib/foodMedia";
-import { buildFollowUp, GenieSpeaker, type SpeakerState } from "../lib/genieSpeech";
+import { buildFollowUp, buildSpokenReply, GenieSpeaker, type SpeakerState } from "../lib/genieSpeech";
 import { VOICE_LANGUAGES, type VoiceLanguage } from "../lib/voiceSession";
 import type { ChatMessage, ConversationSummary, ToolTrace } from "../types";
 
@@ -337,11 +337,11 @@ export const GenieDashboardPage: React.FC = () => {
             setAgentMode(done.agentMode);
             void loadConversations();
 
-            // Speak Genie's reply + natural follow-up question aloud when Voice Reply is ON.
-            if (voiceReplyRef.current && streamedText.trim()) {
+            // Speak concise structured reply (faster 1.28x pace) when Voice Reply is ON.
+            if (voiceReplyRef.current && (streamedText.trim() || streamedTools.length > 0)) {
               const dishes = extractMessageDishes(streamedTools, streamedText);
               const followUp = buildFollowUp(streamedTools, streamedText, dishes);
-              const toSpeak = [streamedText, followUp.spokenQuestion].filter(Boolean).join(". ");
+              const toSpeak = buildSpokenReply(streamedTools, streamedText, followUp.spokenQuestion);
               speakerRef.current?.speak(toSpeak, {
                 messageId: assistantMsgId,
                 lang: voiceLangRef.current,
@@ -772,12 +772,11 @@ export const GenieDashboardPage: React.FC = () => {
                                       if (isThisSpeaking) {
                                         speakerRef.current?.stop();
                                       } else {
-                                        const textToRead = [
+                                        const textToRead = buildSpokenReply(
+                                          m.toolCalls,
                                           m.content,
-                                          followUp?.spokenQuestion ?? null,
-                                        ]
-                                          .filter(Boolean)
-                                          .join(". ");
+                                          followUp?.spokenQuestion ?? null
+                                        );
                                         speakerRef.current?.speak(textToRead, {
                                           messageId: m.id,
                                           lang: voice.language,
